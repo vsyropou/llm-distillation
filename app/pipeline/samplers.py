@@ -63,10 +63,7 @@ class StratifiedSampler(Sampler, BaseModel):
 
     def sample(self, source: Iterable[Document]) -> Iterator[Document]:
         docs = list(source)
-        rows = [
-            {"_idx": i, "source": d.source, **(d.metadata or {})}
-            for i, d in enumerate(docs)
-        ]
+        rows = [{"_idx": i, "source": d.source, **(d.metadata or {})} for i, d in enumerate(docs)]
         df = pl.DataFrame(rows)
         stratify_by = [self.label_field, *self.stratify_fields]
         names = list(self.splits.keys())
@@ -93,14 +90,16 @@ class StratifiedSampler(Sampler, BaseModel):
                 shuffle=self.shuffle,
                 seed=self.seed,
             )
-            parts = {
+            dfs = {
                 train_name: df_train,
                 validation_name: df_validation,
                 test_name: df_test,
             }
 
-        for name, part_df in parts.items():
-            for row in part_df.iter_rows(named=True):
+        # TODO: super slow. improve this
+        for split, df in dfs.items():
+            for row in df.iter_rows(named=True):
                 d = docs[row["_idx"]]
-                d.metadata = {**(d.metadata or {}), "split": name}
+                d.metadata = d.metadata
+                d.split = split
                 yield d

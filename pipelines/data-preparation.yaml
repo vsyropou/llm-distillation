@@ -51,22 +51,8 @@ transformers:
   - type: deduplicate
 
 
-sampler:
-  type: stratified
-  params:
-    label_field: Label
-    # stratify_fields:
-    #    - subjects
-    splits:
-      train: 0.8
-      validation: 0.1
-      test: 0.1
-    shuffle: true
-    seed: 42
-
-
 destination:
   type: file
   params:
-    filename: ./data/prepared.jsonl
+    filename: ./data/data-preparation.jsonl
     as_json: true

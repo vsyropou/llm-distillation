@@ -36,8 +36,10 @@ class MetadataField(CustomModel):
 
 
 class Document(CustomModel):
-    source: str = Field(description="The document to index.")
-    metadata: dict = Field(default=dict, description="Additional metadata to attach to the indexed data.")
+    source: str = Field(description="The original document.")
+    metadata: dict = Field(default=dict, description="Additional metadata to attach to the data.")
+    messages: list[dict] | None = Field(default=None, description="Chat-format messages for tuning.")
+    split: str | None = Field(None, description="The data split, e.g. train, validation, test")
 
 
 class Features(CustomModel):

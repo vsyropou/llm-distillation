@@ -43,6 +43,17 @@ class NoopAdapter(Adapter):
         return Document(source=str(item))
 
 
+class DocumentPassthroughAdapter(Adapter):
+    """Re-wraps a {source, metadata} dict into a Document. For rows already carrying nested metadata."""
+
+    name: ClassVar[str] = "document"
+
+    def adapt(self, item: DataItem) -> Document:
+        if not isinstance(item, dict) or "source" not in item:
+            raise ValueError("Input must be a dict with a 'source' key")
+        return Document(source=item["source"], metadata=item.get("metadata", {}))
+
+
 class FieldExtractorDocumentAdapter(Adapter):
     """
     Adapter that keeps a specific field from a dictionary.

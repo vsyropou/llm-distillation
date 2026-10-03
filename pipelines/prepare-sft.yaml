@@ -1,0 +1,71 @@
+name: prepare-sft
+
+source:
+  type: csv
+  params:
+    file_path: ./data/data.csv
+
+adapter:
+  type: field
+  params:
+    field: statement
+    default_value: ""
+
+transformers:
+  - type: drop_nulls
+    params:
+      fields: [Label]
+  - type: remove_unicode
+  - type: text_normalization
+  - type: split_metadata
+    params:
+      field: subjects
+      delimiter: "$"
+  - type: filter-metadata
+    params:
+      metadata:
+        - field: Label
+          default_value: "Undefined"
+        - field: subjects
+          default_value: "Undefined"
+        - field: speaker_name
+          default_value: "Undefined"
+        - field: speaker_job
+          default_value: "Undefined"
+        - field: speaker_state
+          default_value: "Undefined"
+        - field: speaker_affiliation
+          default_value: "Undefined"
+        - field: statement_context
+          default_value: "Undefined"
+  - type: bucketize
+    params:
+      field: speaker_affiliation
+      mapping:
+        republican: republican
+        democrat: democrat
+      other: other
+      null_bucket: Undefined
+  - type: deduplicate
+  - type: verdict-prompt
+
+
+sampler:
+  type: stratified
+  params:
+    label_field: Label
+    # stratify_fields:
+    #    - subjects
+    splits:
+      train: 0.8
+      validation: 0.1
+      test: 0.1
+    shuffle: true
+    seed: 42
+
+
+destination:
+  type: file
+  params:
+    filename: ./data/prepare-sft.jsonl
+    as_json: true

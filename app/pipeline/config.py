@@ -12,7 +12,7 @@ from typing import Any, cast
 import yaml
 from pydantic import BaseModel, Field
 
-from app.pipeline.adapters import Adapter, FieldExtractorDocumentAdapter, NoopAdapter
+from app.pipeline.adapters import Adapter, DocumentPassthroughAdapter, FieldExtractorDocumentAdapter, NoopAdapter
 from app.pipeline.base import Pipeline
 from app.pipeline.destinations.base import Destination
 from app.pipeline.destinations.io import FileDestination
@@ -99,7 +99,9 @@ SOURCE_REGISTRY: dict[str, type[Source]] = {
 DESTINATION_REGISTRY: dict[str, type[Destination[Any]]] = {FileDestination.name: FileDestination}
 
 # Registry of adapter implementations
-ADAPTER_REGISTRY: dict[str, type[Adapter]] = {adapter.name: adapter for adapter in [FieldExtractorDocumentAdapter]}
+ADAPTER_REGISTRY: dict[str, type[Adapter]] = {
+    adapter.name: adapter for adapter in [FieldExtractorDocumentAdapter, DocumentPassthroughAdapter]
+}
 
 # Registry of samplers; sits between source and adapter.
 SAMPLER_REGISTRY: dict[str, type[Sampler]] = {s.name: s for s in [StratifiedSampler]}
