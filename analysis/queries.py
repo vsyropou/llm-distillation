@@ -14,7 +14,7 @@ def set_source(path: Path) -> None:
     """Re-point the view and bust all `@cache` query results."""
     global _SOURCE
     _SOURCE = path
-    for fn in (counts, counts_exploded, word_counts, crosstab, crosstab_exploded, label_crosstab):
+    for fn in (counts, counts_exploded, word_counts, crosstab, crosstab_exploded, label_crosstab, contradicting_label_rows):
         fn.cache_clear()
 
 
@@ -98,3 +98,16 @@ def crosstab_exploded(col_a: str, col_b: str) -> duckdb.DuckDBPyRelation:
 def label_crosstab(col: str) -> duckdb.DuckDBPyRelation:
     """Label vs col counts."""
     return crosstab("Label", col)
+
+
+@cache
+def contradicting_label_rows() -> duckdb.DuckDBPyRelation:
+    """Same speaker, same statement, >1 distinct Label — data-integrity check."""
+    return _con().query(
+        """
+        SELECT d.* FROM data AS d
+        WHERE (SELECT COUNT(DISTINCT Label) FROM data AS d2
+               WHERE d2.speaker_name = d.speaker_name AND d2.statement = d.statement) > 1
+        ORDER BY d.speaker_name, d.statement
+        """
+    )

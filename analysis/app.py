@@ -50,6 +50,11 @@ col1, _col2 = st.columns([1.15, 5])
 col1.header("Statement word count")
 col1.pyplot(charts.hist("Statement word counts", words))
 
+st.header("Contradicting labels (same speaker+statement)")
+conflict = queries.contradicting_label_rows().pl()
+st.metric("rows", len(conflict))
+st.dataframe(conflict)
+
 st.header("Pairwise: Label × categorical")
 PAIR_COLS = [
     ("Subject", "subjects", True),
