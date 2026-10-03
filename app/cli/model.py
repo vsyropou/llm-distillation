@@ -9,15 +9,38 @@ app = typer.Typer(name="model", help="Model Operations")
 
 
 @app.command()
-def prepare(
+def clean(
     spec: Path = typer.Option(
-        Path("pipelines/tuning.yaml"),
+        Path("pipelines/data-preparation.yaml"),
         "--spec",
-        help="Pipeline spec for sampling + prompt building.",
+        help="Pipeline spec for data preparation.",
     ),
     batch_size: int = typer.Option(500, "--batch-size"),
 ) -> None:
-    """Build tune.jsonl via the tuning pipeline (CSV → stratified splits → chat records)."""
+    """Build data-preparation.jsonl file."""
+    source, pipeline, destination, adapter, sampler = create_pipeline_from_config(spec)
+    runner = PipelineRunner(
+        source=source,
+        pipeline=pipeline,
+        destination=destination,
+        batch_size=batch_size,
+        adapter=adapter,
+        sampler=sampler,
+    )
+    n = runner.run()
+    typer.echo(f"wrote {n} examples via {spec}")
+
+
+@app.command()
+def prepare(
+    spec: Path = typer.Option(
+        Path("pipelines/prepare-sft.yaml"),
+        "--spec",
+        help="Pipeline spec for sft data preparation.",
+    ),
+    batch_size: int = typer.Option(500, "--batch-size"),
+) -> None:
+    """Build prepare-sft.jsonl file"""
     source, pipeline, destination, adapter, sampler = create_pipeline_from_config(spec)
     runner = PipelineRunner(
         source=source,
