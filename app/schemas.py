@@ -71,7 +71,6 @@ class Score(CustomModel):
     # Verdict fields written by the `llm` transformer.
     is_true: bool | None = Field(default=None, description="Whether the statement is factually true.")
     confidence: float | None = Field(default=None, description="Confidence in the verdict, from 0.0 to 1.0.")
-    hint: str | None = Field(default=None, description="One-sentence explanation of the verdict.")
 
 
 class Metrics(CustomModel):

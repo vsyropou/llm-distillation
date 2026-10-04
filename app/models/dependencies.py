@@ -9,10 +9,10 @@ from app.schemas import ModelRequest, ModelResponse
 PWD = Path(__file__).parent
 
 
-def get_predict_zero() -> Callable[[ModelRequest], list[ModelResponse]]:
+def get_predict_base() -> Callable[[ModelRequest], list[ModelResponse]]:
     """Compose the full predict function dependency"""
 
-    path = PWD / "zero-shot-pipeline.yaml"
+    path = PWD / "serve-base-model.yaml"
 
     _, pipeline, _, _, _ = create_pipeline_from_config(path)
 
@@ -22,7 +22,7 @@ def get_predict_zero() -> Callable[[ModelRequest], list[ModelResponse]]:
 def get_predict_tuned() -> Callable[[ModelRequest], list[ModelResponse]]:
     """Compose the full predict function dependency"""
 
-    path = PWD / "tuned-pipeline.yaml"
+    path = PWD / "serve-tuned-model.yaml"
 
     _, pipeline, _, _, _ = create_pipeline_from_config(path)
 
