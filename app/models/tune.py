@@ -14,8 +14,8 @@ from trl import SFTConfig, SFTTrainer
 def run_tuning(jsonl_path: Path, base_model: str, out_dir: Path, epochs: int = 1) -> None:
     dataset = load_dataset("json", data_files=str(jsonl_path), split="train").remove_columns(["source", "metadata"])
 
-    train_ds = dataset.filter(lambda r: r["split"] == "train")
-    eval_ds = dataset.filter(lambda r: r["split"] == "validation")
+    train_ds = dataset.filter(lambda r: r["split"] == "train").select(range(10))
+    eval_ds = dataset.filter(lambda r: r["split"] == "validation").select(range(10))
 
     tokenizer = AutoTokenizer.from_pretrained(base_model)
     model = AutoModelForCausalLM.from_pretrained(base_model)
@@ -41,16 +41,18 @@ def run_tuning(jsonl_path: Path, base_model: str, out_dir: Path, epochs: int = 1
         peft_config=lora,
     )
 
-    train_output = trainer.train()
+    trainer.train()
+
     trainer.save_model(str(out_dir))
     tokenizer.save_pretrained(str(out_dir))
 
-    keys = ("epoch", "loss", "eval_loss")
+    keys = ("epoch", "loss", "eval_loss", "eval_entropy", "train_loss", "total_flos")
     metrics = [
         {k: entry[k] for k in keys if k in entry}
         for entry in trainer.state.log_history
-        if "epoch" in entry and any(k in entry for k in keys[1:])
+        if any(k in entry for k in keys[1:])
     ]
+
     out_dir.mkdir(parents=True, exist_ok=True)
     with open(out_dir / "metrics.json", "w") as f:
         json.dump(metrics, f, indent=2)

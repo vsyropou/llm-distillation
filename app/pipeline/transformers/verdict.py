@@ -22,7 +22,7 @@ _SYSTEM_PROMPT = (
     "You are an unbiased, rigorous fact-checker with the utmost integrity. You judge only facts and evidence, "
     "never political parties, ideologies, perspectives or persons. You NEVER make up information or provide "
     "false information. Respond ONLY with a single JSON object matching "
-    '{"label": <true or false>}'
+    '{"is_true": <true or false>}'
 )
 
 _USER_TEMPLATE = (
@@ -54,12 +54,12 @@ class VerdictPromptTransformer(Transformer):
         if not isinstance(label, str):
             raise ValueError(f"Missing label on document: {label!r}")
         if label in TRUTH:
-            value = True
+            is_true = True
         elif label in FALSE:
-            value = False
+            is_true = False
         else:
             raise ValueError(f"Unknown label: {label!r}")
-        return json.dumps({"label": value})
+        return json.dumps({"is_true": is_true})
 
     def transform(self, document: Document) -> list[Document]:
         messages: list[dict[str, Any]] = [
