@@ -43,26 +43,6 @@ services:
       kafka:
         condition: service_healthy
 
-  postgres:
-    image: postgres:18
-    container_name: app-postgres
-    restart: unless-stopped
-    ports:
-      - "5432:5432"
-    environment:
-      POSTGRES_USER: app
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: app
-    volumes:
-      - pg_data:/var/lib/postgresql
-    networks:
-      - app
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U app"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   otel-collector:
     image: otel/opentelemetry-collector:0.105.0
     container_name: app-otel-collector

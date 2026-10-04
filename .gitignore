@@ -44,7 +44,7 @@ cover/
 # runtime data
 data/
 experiments/
-models/
+/models/
 .llama.cpp
 
 .idea
