@@ -68,14 +68,14 @@ class StratifiedSampler(Sampler, BaseModel):
         stratify_by = [self.label_field, *self.stratify_fields]
         names = list(self.splits.keys())
 
-        parts: dict[str, pl.DataFrame]
+        dfs: dict[str, pl.DataFrame]
         if len(names) == 2:
             train_name, eval_name = names
             eval_rel = self.splits[eval_name]
             train_df, eval_df = split_into_train_eval(
                 df, eval_rel_size=eval_rel, stratify_by=stratify_by, shuffle=self.shuffle, seed=self.seed
             )
-            parts = {train_name: train_df, eval_name: eval_df}
+            dfs = {train_name: train_df, eval_name: eval_df}
         else:
             train_name, validation_name, test_name = names
             p_train = self.splits[train_name]

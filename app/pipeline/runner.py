@@ -2,6 +2,8 @@
 Pipeline runner module for executing complete data processing pipelines.
 """
 
+from tqdm import tqdm
+
 from app.pipeline.adapters import Adapter, NoopAdapter
 from app.pipeline.base import Pipeline
 from app.pipeline.destinations.base import Destination

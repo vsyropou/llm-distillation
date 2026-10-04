@@ -51,7 +51,12 @@ class DocumentPassthroughAdapter(Adapter):
     def adapt(self, item: DataItem) -> Document:
         if not isinstance(item, dict) or "source" not in item:
             raise ValueError("Input must be a dict with a 'source' key")
-        return Document(source=item["source"], metadata=item.get("metadata", {}))
+        return Document(
+            source=item["source"],
+            metadata=item.get("metadata", {}),
+            messages=item.get("messages"),
+            split=item.get("split"),
+        )
 
 
 class FieldExtractorDocumentAdapter(Adapter):

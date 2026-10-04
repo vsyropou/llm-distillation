@@ -14,28 +14,10 @@ from pydantic import Field
 
 from app.pipeline.transformers.base import Transformer
 from app.schemas import Document
+from app.templates import SYSTEM_PROMPT, USER_PROMPT
 
 TRUTH = {"true", "mostly-true", "half-true"}
 FALSE = {"false", "barely-true", "extremely-false"}
-
-_SYSTEM_PROMPT = (
-    "You are an unbiased, rigorous fact-checker with the utmost integrity. You judge only facts and evidence, "
-    "never political parties, ideologies, perspectives or persons. You NEVER make up information or provide "
-    "false information. Respond ONLY with a single JSON object matching "
-    '{"is_true": <true or false>}'
-)
-
-_USER_TEMPLATE = (
-    "Given the following metadata\n"
-    "  spearer_name: {{ speaker_name }}\n"
-    "  subject: {{ subjects }}\n"
-    "  speaker_job: {{ speaker_job }}\n"
-    "  speaker_state: {{ speaker_state }}\n"
-    "  speaker_affiliation: {{ speaker_affiliation }}\n"
-    "  statement_context: {{ statement_context }}\n"
-    "Fact-check the statement below. Reply with the JSON object only:\n"
-    "{{ source }}"
-)
 
 
 class VerdictPromptTransformer(Transformer):
@@ -47,7 +29,7 @@ class VerdictPromptTransformer(Transformer):
     label_field: str = Field(default="Label", description="Metadata field containing the truth label.")
 
     def _render_user(self, document: Document) -> str:
-        return jinja2.Template(_USER_TEMPLATE).render(source=document.source, **document.metadata)
+        return jinja2.Template(USER_PROMPT).render(document)
 
     def _build_assistant(self, document: Document) -> str:
         label = document.metadata.get(self.label_field)
@@ -62,8 +44,9 @@ class VerdictPromptTransformer(Transformer):
         return json.dumps({"is_true": is_true})
 
     def transform(self, document: Document) -> list[Document]:
+
         messages: list[dict[str, Any]] = [
-            {"role": "system", "content": _SYSTEM_PROMPT},
+            {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": self._render_user(document)},
             {"role": "assistant", "content": self._build_assistant(document)},
         ]
