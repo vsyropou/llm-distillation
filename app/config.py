@@ -33,8 +33,11 @@ class ModelConfig(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
 
     model: str | None = "/models/base.gguf"
-    base_url: str | None = "http://llama-base:8080/v1"
+    base_url: str | None = "http://localhost:11434/v1"
     api_key: str | None = "test_key"
+
+    tuned_model: str | None = "factcheck"
+    tuned_base_url: str | None = "http://localhost:8081/v1"
 
 
 class AppConfig(BaseSettings):

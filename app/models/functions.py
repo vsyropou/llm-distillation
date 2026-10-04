@@ -35,13 +35,14 @@ def predict(requests: list[ModelRequest], pipeline: Pipeline) -> ModelResponse:
     scores = score(requests=requests, pipeline=pipeline)
 
     # Optional: evaluation
-    labels = [r.label for r in requests if r.label]
+    labels = [r.label for r in requests if r.label is not None]
 
     metrics = None
     meta = None
+
     if len(labels) == 0:
         pass
-    # TODO: More safety for when the model does not response correctly
+    # TODO: More safety for when the model does not respond correctly
     elif len(labels) != len(requests):
         meta["error"] = "Not every data point has a true label. Skipping evaluation."
     else:

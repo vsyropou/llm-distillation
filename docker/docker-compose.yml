@@ -22,6 +22,10 @@ services:
     environment:
       - KAFKA_BROKERS=kafka:29092
       - OTEL_ENDPOINT=http://otel-collector:4318/v1/traces
+      - BASE_URL=http://llama-base:8080/v1
+      - TUNED_BASE_URL=http://llama-tuned:8080/v1
+      - MODEL_TUNED_MODEL=factcheck
+      - MODEL_MODEL=/models/base.gguf
     # Mount source for hot reload in container
     volumes:
       - ../app:/app/app

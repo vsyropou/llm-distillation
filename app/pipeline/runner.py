@@ -44,12 +44,17 @@ class PipelineRunner:
 
         :return: Number of items processed
         """
+
+        # TODO: This is all in memory; we need streaming
         all_docs: list[Document] = []
-        for batch in chunk(iter(self.source), batch_size=self.batch_size):
-            if not batch:
-                break
-            documents = [self.adapter.adapt(item) for item in batch]
-            all_docs.extend(self.pipeline.process(documents))
+        with tqdm(desc="Processing") as bar:
+            for batch in chunk(iter(self.source), batch_size=self.batch_size):
+                if not batch:
+                    break
+                documents = [self.adapter.adapt(item) for item in batch]
+                all_docs.extend(self.pipeline.process(documents))
+                bar.update()
+                bar.set_postfix_str(f"{len(all_docs)} docs")
 
         sampled = self.sampler.sample(all_docs) if self.sampler else iter(all_docs)
         processed_count = 0

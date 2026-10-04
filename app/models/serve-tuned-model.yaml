@@ -45,8 +45,10 @@ transformers:
     params:
       model:
         provider: openai-compatible
-        model: factcheck
-        base_url: http://llama-tuned:8080/v1
+        model: |
+          {{ tuned_model }}
+        base_url: |
+          {{ tuned_base_url }}
         dimensions: 1024
         api_key: test_key
       target: metadata
