@@ -46,5 +46,5 @@ transformers:
 destination:
   type: file
   params:
-    filename: "-" # ./data/score-base-model.jsonl
+    filename: ./data/score-base-model.jsonl
     as_json: true

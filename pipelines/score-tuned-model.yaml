@@ -1,0 +1,50 @@
+name: score-tuned-model
+
+source:
+  type: jsonl
+  params:
+    file_path: ./data/prepare-sft.jsonl
+
+
+adapter:
+  type: document
+
+transformers:
+  - type: filter
+    params:
+      field: split
+      value: test
+
+  - type: llm
+    params:
+      model:
+        provider: openai-compatible
+        model: |
+          {{ tuned_model }} 
+        base_url: |
+          {{ tuned_base_url }} 
+        api_key: |
+          {{ api_key }}
+        dimensions: 1024
+      output_key: is_true
+      logprobs: True
+      top_logprobs: 15
+      target: metadata
+      timeout: 300
+      response_format:
+        type: json_schema
+        json_schema:
+          name: verdict_response
+          strict: true
+          schema:
+            type: boolean
+            description: Whether the statement is factually true.
+            required:
+              - is_true
+            additionalProperties: false
+
+destination:
+  type: file
+  params:
+    filename: ./data/score-tuned-model.jsonl
+    as_json: true
