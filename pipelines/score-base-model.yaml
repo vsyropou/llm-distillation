@@ -15,24 +15,20 @@ transformers:
       field: split
       value: test
 
-  - type: filter-metadata
-    params:
-      metadata:
-        - field: metadata
-          default_value: "Undefined"
-        - field: split
-          default_value: "Undefined"
-
   - type: llm
     params:
       model:
         provider: openai-compatible
-        model: /models/base.gguf
-        base_url: http://localhost:11434/v1
+        model: |
+          {{ model }} 
+        base_url: |
+          {{ base_url }} 
+        api_key: |
+          {{ api_key }}
         dimensions: 1024
-        api_key: test_key
-        logprobs: True
-        top_logprobs: 20
+      output_key: is_true
+      logprobs: True
+      top_logprobs: 15
       target: metadata
       timeout: 300
       response_format:
@@ -41,11 +37,8 @@ transformers:
           name: verdict_response
           strict: true
           schema:
-            type: object
-            properties:
-              is_true:
-                type: boolean
-                description: Whether the statement is factually true.
+            type: boolean
+            description: Whether the statement is factually true.
             required:
               - is_true
             additionalProperties: false

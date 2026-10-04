@@ -70,7 +70,10 @@ class ModelRequest(CustomModel):
 class Score(CustomModel):
     # Verdict fields written by the `llm` transformer.
     is_true: bool | None = Field(default=None, description="Whether the statement is factually true.")
-    confidence: float | None = Field(default=None, description="Confidence in the verdict, from 0.0 to 1.0.")
+    odds: float | None = Field(default=None, description="The exp of the verdict token, from 0.0 to 1.0.")
+    softmax: float | None = Field(
+        default=None, description="The softmax of the verdict versus all true and false tokens, from 0.0 to 1.0."
+    )
 
 
 class Metrics(CustomModel):

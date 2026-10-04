@@ -8,6 +8,9 @@ from app.schemas import Document, Metrics, ModelRequest, ModelResponse, Score
 
 PWD = Path(__file__).parent
 
+TRUE = ["true", "correct", "yes", "positive", "1"]
+FALSE = ["false", "incorrect", "no", "negative", "0"]
+
 
 def evaluate(verdicts: list[bool], labels: list[int]) -> Metrics:
     """Score verdicts against labels (1 = true, 0 = false)."""
@@ -21,18 +24,23 @@ def evaluate(verdicts: list[bool], labels: list[int]) -> Metrics:
     return Metrics(accuracy=accuracy, precision=precision, recall=recall, f1_score=f1)
 
 
-def confidence(logprobs: list[dict[str, Any]], pos: int = 4) -> float:
+def confidence(logprobs: list[dict[str, Any]], pos: int = 0) -> dict[str, float]:
+    """This assumes that the model always outputs exactly one token"""
 
-    is_true = logprobs[pos]["token"].lower().strip == "true"
-    truthy = np.sum([t["logprob"] for t in logprobs[pos]["top_logprobs"] if t["token"].lower().strip() == "true"])
-    falsy = np.sum([t["logprob"] for t in logprobs[pos]["top_logprobs"] if t["token"].lower().strip() == "false"])
+    odds = np.exp(logprobs[pos]["logprob"])
+    is_true = logprobs[pos]["token"].lower().strip in TRUE
+    truthy = np.mean([t["logprob"] for t in logprobs[pos]["top_logprobs"] if t["token"].lower().strip() in TRUE])
+    falsy = np.mean([t["logprob"] for t in logprobs[pos]["top_logprobs"] if t["token"].lower().strip() in FALSE])
 
     if is_true:
         numerator = np.exp(truthy)
     else:
         numerator = np.exp(falsy)
     denominator = np.exp(truthy) + np.exp(falsy)
-    return numerator / denominator if denominator > 0 else 0.0
+
+    softmax = numerator / denominator if denominator > 0 else 0.0
+
+    return {"odds": odds, "softmax": softmax}
 
 
 def score(requests: list[ModelRequest], pipeline: Pipeline) -> list[Score]:
@@ -43,7 +51,7 @@ def score(requests: list[ModelRequest], pipeline: Pipeline) -> list[Score]:
     rsps = pipeline.process(docs)
     meta = [r.metadata for r in rsps]
 
-    return [Score(is_true=m["is_true"], confidence=confidence(m["logprobs"][0])) for m in meta]
+    return [Score(is_true=m["is_true"], **confidence(m["logprobs"][0])) for m in meta]
 
 
 def predict(requests: list[ModelRequest], pipeline: Pipeline) -> ModelResponse:
