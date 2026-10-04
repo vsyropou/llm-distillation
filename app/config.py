@@ -16,7 +16,7 @@ class SentryConfig(BaseSettings):
 class OtelConfig(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
 
-    enabled: bool = False
+    enabled: bool = True
     endpoint: str | None = None
     sample_rate: float = 1.0
 
@@ -33,7 +33,7 @@ class ModelConfig(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
 
     model: str | None = "qwen2.5:0.5b"
-    base_url: str | None = "http://ollama:11434/v1"
+    base_url: str | None = "http://llama-base:8080/v1"
     api_key: str | None = "test_key"
 
 
@@ -68,15 +68,15 @@ class AppConfig(BaseSettings):
     topic_responses: str = "domain.subdomain.app.responses"
 
     # Connection settings
-    core_mq_kafka_sasl_enabled: bool = False
-    core_mq_kafka_sasl_username: str | None = None
-    core_mq_kafka_sasl_password: str | None = None
-    core_mq_kafka_brokers: str = ""
-    core_mq_kafka_ca_cert: str | None = None
+    kafka_sasl_enabled: bool = False
+    kafka_sasl_username: str | None = None
+    kafka_sasl_password: str | None = None
+    kafka_brokers: str = ""
+    kafka_ca_cert: str | None = None
 
     # Producer settings
-    client_id: str = "ai.ep.producer"
-    request_timeout: int = 5000
+    client_id: str = "domain.subdomain.producer"
+    request_timeout: int = 10000
     include_request_body: bool = True
     include_response_body: bool = True
     kafka_max_retries: int = 2
@@ -113,14 +113,14 @@ class DevConfig(AppConfig):
     debug: bool = True
     docs_enabled: bool = True
     log_config: Literal["logging.json", "logging.prod.json"] = "logging.prod.json"
-    core_mq_kafka_sasl_enabled: bool = True
+    kafka_sasl_enabled: bool = True
 
 
 class ProdConfig(AppConfig):
     debug: bool = False
     log_config: Literal["logging.json", "logging.prod.json"] = "logging.prod.json"
     docs_enabled: bool = False
-    core_mq_kafka_sasl_enabled: bool = True
+    kafka_sasl_enabled: bool = True
 
 
 CONFIGS = {

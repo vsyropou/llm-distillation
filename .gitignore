@@ -42,8 +42,9 @@ coverage.xml
 cover/
 
 # runtime data
-data/*
-experiments/*
+data/
+experiments/
+models/
 
 
 .idea
