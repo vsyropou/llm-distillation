@@ -45,7 +45,9 @@ class OpenAICompatibleModel(BaseLLMModel):
         if headers:
             self._headers.update(headers)
 
-    def completion(self, messages: list[ChatCompletionMessage], **kwargs: Any) -> list[str | None]:
+    def completion(
+        self, messages: list[ChatCompletionMessage], **kwargs: Any
+    ) -> tuple[list[str | None], dict[str, list]]:
         """
         Chat completion.
 
@@ -76,8 +78,14 @@ class OpenAICompatibleModel(BaseLLMModel):
             response.raise_for_status()
             data = response.json()
 
-            # Extract embeddings from response
-            return [choice.get("message", {}).get("content") for choice in data.get("choices")]
+            if "logprobs" in kwargs:
+                logprobs = [choice.get("logprobs", {}).get("content") for choice in data.get("choices")]
+            else:
+                logprobs = None
+
+            content = [choice.get("message", {}).get("content") for choice in data.get("choices")]
+
+            return content, logprobs
 
     def encode(self, texts: list[str]) -> list[list[float]]:
         """

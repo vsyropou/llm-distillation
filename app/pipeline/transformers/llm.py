@@ -111,14 +111,9 @@ class LLMTransformer(Transformer):
         model_params: dict[str, Any] = {}
         for par in ["response_format", "temperature", "top_p", "timeout", "logprobs", "top_logprobs"]:
             if (value := getattr(self, par)) is not None:
-                print(par, value)
                 model_params[par] = value
 
-        model_output = self._client.completion(messages, **model_params)
-
-        import pdb
-
-        pdb.set_trace()
+        model_output, logprobs = self._client.completion(messages, **model_params)
 
         result = model_output[0] if model_output else ""
 
@@ -147,5 +142,7 @@ class LLMTransformer(Transformer):
                 # Use output_key or default to "llm_output"
                 metadata_key = self.output_key if self.output_key else "llm_output"
                 metadata[metadata_key] = result
+            if logprobs:
+                metadata["logprobs"] = logprobs
 
         return [Document(source=source, metadata=metadata)]

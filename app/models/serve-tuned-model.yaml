@@ -54,6 +54,8 @@ transformers:
         dimensions: 1024
       target: metadata
       timeout: 300
+      logprobs: true
+      top_logprobs: 20
       response_format:
         type: json_schema
         json_schema:

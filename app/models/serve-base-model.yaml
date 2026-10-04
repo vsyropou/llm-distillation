@@ -50,12 +50,12 @@ transformers:
         base_url: |
           {{ base_url }} 
         dimensions: 1024
-        api_key: | 
+        api_key: |
           {{ api_key }}
-        logprobs: True
-        top_logprobs: 20
       target: metadata
       timeout: 300
+      logprobs: true
+      top_logprobs: 20
       response_format:
         type: json_schema
         json_schema:
