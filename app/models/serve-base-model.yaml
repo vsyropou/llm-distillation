@@ -52,6 +52,8 @@ transformers:
         dimensions: 1024
         api_key: | 
           {{ api_key }}
+        logprobs: True
+        top_logprobs: 20
       target: metadata
       timeout: 300
       response_format:

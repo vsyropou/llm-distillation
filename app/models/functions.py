@@ -7,9 +7,9 @@ from app.schemas import Document, Metrics, ModelRequest, ModelResponse, Score
 PWD = Path(__file__).parent
 
 
-def _evaluate(verdicts: list[bool], labels: list[int]) -> Metrics:
+def evaluate(verdicts: list[bool], labels: list[int]) -> Metrics:
     """Score verdicts against labels (1 = true, 0 = false)."""
-    tp = sum(1 for v, l in zip(verdicts, labels) if v and l == 1)
+    tp = sum(1 for v, l in zip(verdicts, labels, strict=True) if v and l == 1)
     fp = sum(1 for v, l in zip(verdicts, labels) if v and l == 0)
     fn = sum(1 for v, l in zip(verdicts, labels) if not v and l == 1)
     precision = tp / (tp + fp) if tp + fp else 0.0
@@ -48,6 +48,6 @@ def predict(requests: list[ModelRequest], pipeline: Pipeline) -> ModelResponse:
     else:
         truth = [s.is_true for s in scores]
 
-        metrics = _evaluate(truth, labels)
+        metrics = evaluate(truth, labels)
 
     return ModelResponse(scores=scores, metrics=metrics, meta=meta)

@@ -31,6 +31,9 @@ class LLMTransformer(Transformer):
     )
     top_p: float | None = Field(None, description="Nucleus sampling value.", ge=0.0, le=1.0)
     timeout: float | None = Field(None, description="Timeout for HTTP requests", gt=0.0)
+    logprobs: bool | None = Field(False, description="Return the next token logits")
+    top_logprobs: int | None = Field(10, description="Number of next token logits to return")
+
     target: Literal["source", "metadata"] = Field(
         "source",
         description="Where to store the output: 'source' replaces document source, 'metadata' stores in metadata",
@@ -106,16 +109,16 @@ class LLMTransformer(Transformer):
 
         # Build model parameters, excluding None values
         model_params: dict[str, Any] = {}
-        if self.response_format is not None:
-            model_params["response_format"] = self.response_format
-        if self.temperature is not None:
-            model_params["temperature"] = self.temperature
-        if self.top_p is not None:
-            model_params["top_p"] = self.top_p
-        if self.timeout is not None:
-            model_params["timeout"] = self.timeout
+        for par in ["response_format", "temperature", "top_p", "timeout", "logprobs", "top_logprobs"]:
+            if (value := getattr(self, par)) is not None:
+                print(par, value)
+                model_params[par] = value
 
         model_output = self._client.completion(messages, **model_params)
+
+        import pdb
+
+        pdb.set_trace()
 
         result = model_output[0] if model_output else ""
 
