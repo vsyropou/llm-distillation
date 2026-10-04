@@ -167,6 +167,22 @@ start-develop: ## to start app and dependencies in a containerized development e
 	$(AT)$(DOCKER) compose -f ${DOCKER_COMPOSE_FILE} up --build --remove-orphans || ${FAIL}
 	$(AT)$(OK) Started app in docker compose
 
+.PHONY: model-base
+MODELS_DIR := $(PWD)/models
+ADAPTER_DIR ?= $(MODELS_DIR)/factcheck
+LLAMACPP_DIR := $(PWD)/.llama.cpp
+
+model-base:  ## fetch qwen2.5-0.5B GGUF
+	mkdir -p $(MODELS_DIR)
+	curl -L -o $(MODELS_DIR)/base.gguf https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf
+
+.PHONY: model-register
+model-register: model-base  ## convert LoRA to GGUF (llama.cpp path)
+	mkdir -p $(MODELS_DIR)
+	@test -d $(LLAMACPP_DIR) || git clone --depth 1 https://github.com/ggml-org/llama.cpp $(LLAMACPP_DIR)
+	$(UV) run python $(LLAMACPP_DIR)/convert_lora_to_gguf.py $(ADAPTER_DIR) --outfile $(MODELS_DIR)/adapter.gguf
+	@$(OK) Converted $(ADAPTER_DIR) → $(MODELS_DIR)/adapter.gguf
+
 .PHONY: stop
 stop: ## to stop containerized environment
 	$(AT)$(INFO) Stopping ${CYAN}${APP_NAME}${CNone}...

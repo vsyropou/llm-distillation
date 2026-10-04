@@ -45,7 +45,7 @@ cover/
 data/
 experiments/
 models/
-
+.llama.cpp
 
 .idea
 

@@ -12,16 +12,16 @@ services:
         condition: service_healthy
       otel-collector:
         condition: service_started
-      ollama:
+      llama-base:
+        condition: service_healthy
+      llama-tuned:
         condition: service_healthy
     restart: always
     env_file:
       - ../.env
     environment:
-      - CORE_MQ_KAFKA_BROKERS=kafka:29092
+      - KAFKA_BROKERS=kafka:29092
       - OTEL_ENDPOINT=http://otel-collector:4318/v1/traces
-      - OLLAMA_HOST=ollama
-      - OLLAMA_PORT=11434
     # Mount source for hot reload in container
     volumes:
       - ../app:/app/app
@@ -130,25 +130,40 @@ services:
     networks:
       - app
   
-  ollama:
-    image: ollama/ollama:latest
-    container_name: app-ollama
+  llama-base:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    container_name: app-llama-base
+    command: ["-m", "/models/base.gguf", "--port", "8080", "--host", "0.0.0.0"]
     ports:
-      - "11434:11434"
+      - "11434:8080"
     volumes:
-      - ollama_data:/root/.ollama
+      - ../models:/models
     networks:
       - app
     healthcheck:
-      test: ["CMD", "ollama", "list"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 10s
+
+  llama-tuned:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    container_name: app-llama-tuned
+    command: ["-m", "/models/base.gguf", "--lora", "/models/adapter.gguf", "--port", "8080", "--host", "0.0.0.0"]
+    ports:
+      - "8081:8080"
+    volumes:
+      - ../models:/models
+    networks:
+      - app
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
   pg_data:
-  ollama_data:
 networks:
   app:
     driver: bridge

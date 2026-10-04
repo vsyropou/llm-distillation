@@ -6,7 +6,7 @@ from app.checks import checks
 from app.checks.checks import AggregateResponse, HealthResponse
 
 # ponytail: hardcoded serving-model config; move to AppConfig if this stops being a demo app
-OLLAMA_BASE_URL = "http://localhost:11434/v1"
+OLLAMA_BASE_URL = "http://llama-base:8080/v1"
 OLLAMA_MODEL = "qwen2.5:0.5b"
 
 

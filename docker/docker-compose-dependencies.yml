@@ -98,28 +98,42 @@ services:
     networks:
       - app
 
-  ollama:
-    image: ollama/ollama:latest
-    container_name: app-ollama
-    restart: unless-stopped
+  llama-base:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    container_name: app-llama-base
+    command: ["-m", "/models/base.gguf", "--port", "8080", "--host", "0.0.0.0"]
     ports:
-      - "11434:11434"  # Ollama REST API
+      - "11434:8080"
     volumes:
-      - ollama_data:/root/.ollama
+      - ../models:/models
     networks:
       - app
     healthcheck:
-      test: ["CMD", "ollama", "list"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 10s
+
+  llama-tuned:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    container_name: app-llama-tuned
+    command: ["-m", "/models/base.gguf", "--lora", "/models/adapter.gguf", "--port", "8080", "--host", "0.0.0.0"]
+    ports:
+      - "8081:8080"
+    volumes:
+      - ../models:/models
+    networks:
+      - app
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
   pg_data:
   qdrant_data:
   mlflow_data:
-  ollama_data:
 
 networks:
   app:
