@@ -190,6 +190,14 @@ model-stage: ## stage MODEL=<base> (e.g. Qwen/Qwen2.5-0.5B-Instruct) into models
 	$(DOCKER) compose -f ${DOCKER_COMPOSE_DEPS_FILE} up -d --wait $$SERVICES || ${FAIL}
 	$(AT)$(OK) staged ${MODEL} and restarted llama services
 
+# stage a base (+matching tuned if found) into models/live, then restart the llama services
+.PHONY: llama-up
+llama-up: ## spawn llama host
+	$(AT)$(INFO) hosting models ...
+	$(DOCKER) compose -f ${DOCKER_COMPOSE_DEPS_FILE} stop llama-base llama-tuned; \
+	$(DOCKER) compose -f ${DOCKER_COMPOSE_DEPS_FILE} up -d --wait llama-base llama-tuned || ${FAIL}
+	$(AT)$(OK) started llama services
+
 .PHONY: stop
 stop: ## to stop containerized environment
 	$(AT)$(INFO) Stopping ${CYAN}${APP_NAME}${CNone}...

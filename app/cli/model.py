@@ -5,11 +5,16 @@ from typing import Annotated
 
 import typer
 import yaml
+from httpx import HTTPError
+from rich.console import Console
 
 from app.models import tune as t
+from app.pipeline.config import create_pipeline_from_config
+from app.pipeline.destinations import FileDestination
+from app.pipeline.runner import PipelineRunner
 
 
-class BaseModels(StrEnum):
+class Models(StrEnum):
     QWEN_05B_INSTRUCT = "Qwen/Qwen2.5-0.5B-Instruct"
     QWEN_15B_INSTRUCT = "Qwen/Qwen2.5-1.5B-Instruct"
     QWEN_3B_INSTRUCT = "Qwen/Qwen2.5-3B-Instruct"
@@ -18,10 +23,12 @@ class BaseModels(StrEnum):
 
 app = typer.Typer(name="model", help="Model Operations")
 
+err_console = Console(stderr=True)
+
 
 @app.command()
 def tune(
-    base_model: Annotated[BaseModels, typer.Argument(help="Base model to fine-tune.")],
+    base_model: Annotated[Models, typer.Argument(help="Base model to fine-tune.")],
     jsonl_path: Annotated[
         Path,
         typer.Option(
@@ -67,3 +74,44 @@ def tune(
         yaml.dump(hyperparameters, config_file)
 
     typer.echo(f"adapter saved to {path}")
+
+
+@app.command()
+def score(
+    spec: Annotated[
+        Path,
+        typer.Argument(
+            exists=True,
+            readable=True,
+            file_okay=True,
+            dir_okay=False,
+            help="The file containing the pipeline's specification",
+        ),
+    ],
+    model: Annotated[Models, typer.Option("--model", help="Base model to fine-tune.")],
+    batch_size: Annotated[int, typer.Option(min=1, max=100, help="Number of source items to process per batch")] = 10,
+) -> None:
+    """
+    Runs a pipeline.
+    """
+
+    try:
+        source, pipeline, destination, adapter, sampler = create_pipeline_from_config(spec)
+
+        now = str(dt.datetime.now(dt.UTC))
+        original = Path(destination.filename)
+        filename = original.parent / model / now / f"{original.stem}{original.suffix}"
+
+        runner = PipelineRunner(
+            source=source,
+            pipeline=pipeline,
+            destination=FileDestination(filename=filename, as_json=destination.as_json),
+            batch_size=batch_size,
+            adapter=adapter,
+            sampler=sampler,
+        )
+        runner.run()
+    except ValueError as e:
+        err_console.print(str(e))
+    except HTTPError as e:
+        err_console.print(str(e))
