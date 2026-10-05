@@ -11,8 +11,8 @@ warnings.filterwarnings("ignore", category=PydanticDeprecatedSince20)
 warnings.filterwarnings("ignore", module="pydantic")
 
 app = typer.Typer(
-    name="recommender",
-    help="ep recommender service cli",
+    name="app",
+    help="app service cli",
     pretty_exceptions_show_locals=False,
 )
 app.add_typer(model_cli.app, name="model")

@@ -22,7 +22,7 @@ if config.sentry.dsn:
     sentry_sdk.init(
         dsn=config.sentry.dsn,
         traces_sample_rate=1.0,
-        release=f"ep-recommender@{__version__}",
+        release=f"app@{__version__}",
         environment=config.environment,
         integrations=[
             StarletteIntegration(transaction_style="endpoint"),

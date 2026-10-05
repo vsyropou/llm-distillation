@@ -2,9 +2,8 @@ import os
 from logging import getLogger
 
 from app.llms.clients.base import BaseLLMModel
-from app.llms.clients.openai import OpenAIModel
 from app.llms.clients.openai_compatible import OpenAICompatibleModel
-from app.llms.schemas import EnvVar, LLMConfig, OpenAICompatibleConfig, OpenAIConfig
+from app.llms.schemas import EnvVar, LLMConfig, OpenAICompatibleConfig
 
 logger = getLogger(__name__)
 
@@ -17,14 +16,7 @@ def build_client(config: LLMConfig) -> BaseLLMModel:
     :raises ValueError: If the configuration contains invalid or incompatible embedding settings.
     """
     logger.info("Initializing encoder")
-    if isinstance(config, OpenAIConfig):
-        # Resolve an API key if it's an environment variable
-        api_key = config.api_key
-        if isinstance(api_key, EnvVar):
-            api_key = os.environ.get(api_key.envvar)
-
-        return OpenAIModel(api_key=api_key, base_url=config.base_url, model=config.model)
-    elif isinstance(config, OpenAICompatibleConfig):
+    if isinstance(config, OpenAICompatibleConfig):
         # For OpenAI-compatible APIs, resolve API key if it's an environment variable
         api_key = config.api_key
         if isinstance(api_key, EnvVar):
@@ -40,4 +32,4 @@ def build_client(config: LLMConfig) -> BaseLLMModel:
         )
 
     # If we reach here, the provider is not supported
-    raise ValueError(f"Unsupported embedding provider: {config.provider}")
+    raise ValueError(f"Unsupported model provider: {config.provider}")
