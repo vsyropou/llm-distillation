@@ -1,10 +1,10 @@
 from pathlib import Path
-from typing import Any
+from typing import Any, Generator
 
 import numpy as np
 from transformers import Pipeline
 
-from app.schemas import Document, Metrics, ModelRequest, ModelResponse, Score
+from app.schemas import Document, Explanation, FeatureImportance, Features, Metrics, ModelRequest, ModelResponse, Score
 
 PWD = Path(__file__).parent
 
@@ -76,3 +76,42 @@ def predict(requests: list[ModelRequest], pipeline: Pipeline) -> ModelResponse:
         metrics = evaluate(verdicts=verdicts, labels=labels)
 
     return ModelResponse(scores=scores, metrics=metrics, meta=meta)
+
+
+def _swap(features: Features, swap_value: str = "unknown") -> Generator[tuple[str, Features]]:
+
+    for name, value in features:
+        if value is None or value.lower().strip() == "":
+            continue
+        features = features.model_dump()
+        features[name] = swap_value
+
+        yield (name, Features(**features))
+
+
+def explain(requests: list[ModelRequest], pipeline: Pipeline) -> list[Explanation]:
+
+    model_response = predict(requests=requests, pipeline=pipeline)
+
+    original_requests = []
+    feature_importances = []
+    for req in requests:
+        original_requests += [req]
+        common = {"statement": req.statement, "label": req.label, "meta": req.meta}
+
+        importance = []
+        for swapped_name, features in _swap(req.features):
+            swapped_request = ModelRequest(**common, features=features)
+            rsp = predict([swapped_request], pipeline=pipeline)
+
+            importance += [FeatureImportance(name=swapped_name, score=rsp.scores[0])]
+        feature_importances += [importance]
+    import pdb
+
+    pdb.set_trace()
+
+    explanations = [
+        Explanation(original=r, feature_importance=f)
+        for r, f in zip(model_response.scores, feature_importances, strict=True)
+    ]
+    return explanations

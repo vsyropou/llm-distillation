@@ -47,8 +47,6 @@ class Features(CustomModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    subject: str | None = Field(default=None, description="The subject of the statement.")
-    affiliation: str | None = Field(default=None, description="The affiliation of the speaker.")
     speaker_name: str | None = Field(default=None, description="The name of the speaker.")
     subjects: str | None = Field(default=None, description="The subject areas of the statement.")
     speaker_job: str | None = Field(default=None, description="The job of the speaker.")
@@ -87,3 +85,13 @@ class ModelResponse(CustomModel):
     scores: list[Score] = Field(description="The actual model responses")
     metrics: Metrics | None = Field(None, description="Optional evaluation metrics if labels were provided.")
     meta: dict | None = Field(None, description="Rsponse metadata")
+
+
+class FeatureImportance(CustomModel):
+    name: str = Field(description="The name of the impacting features")
+    score: Score = Field(description="The score of the impacting feature")
+
+
+class Explanation(CustomModel):
+    original: Score = Field(description="The original model score")
+    feature_importance: list[FeatureImportance] = Field(description="The list of feature importances")
