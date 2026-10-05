@@ -14,8 +14,6 @@ services:
         condition: service_started
       llama-base:
         condition: service_healthy
-      llama-tuned:
-        condition: service_healthy
     restart: always
     env_file:
       - ../.env
@@ -24,8 +22,8 @@ services:
       - OTEL_ENDPOINT=http://otel-collector:4318/v1/traces
       - BASE_URL=http://llama-base:8080/v1
       - TUNED_BASE_URL=http://llama-tuned:8080/v1
-      - MODEL_TUNED_MODEL=factcheck
-      - MODEL_MODEL=/models/base.gguf
+      - MODEL_TUNED_MODEL=/models/live/tuned/adapter.gguf
+      - MODEL_MODEL=/models/live/base/adapter.gguf
     # Mount source for hot reload in container
     volumes:
       - ../app:/app/app

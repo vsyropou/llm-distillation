@@ -24,7 +24,8 @@ def tune(
     base_model: Annotated[BaseModels, typer.Argument(help="Base model to fine-tune.")],
     jsonl_path: Annotated[
         Path,
-        typer.Argument(
+        typer.Option(
+            "--data",
             exists=True,
             readable=True,
             file_okay=True,
@@ -52,7 +53,7 @@ def tune(
         hyperparameters = yaml.safe_load(config_file)
 
     # model output path
-    path = out_dir / base_model / str(dt.datetime(dt.UTC))
+    path = out_dir / base_model / str(dt.datetime.now(dt.UTC))
     t.run_tuning(
         jsonl_path=jsonl_path,
         base_model=base_model,

@@ -44,17 +44,18 @@ rm -rf "${MODELS_DIR}/live/base"
 mkdir -p "${MODELS_DIR}/live/base"
 # hardlink, not copy: GGUF files are big & immutable; linking is atomic and instant
 ln -f "${BASE_SRC}" "${MODELS_DIR}/live/base/adapter.gguf"
-echo "Staged base: ${BASE}"
+echo "Staged base: ${MODELS_DIR}/base/${BASE}"
 
 # ---------- stage tuned (optional; missing sources are soft-fail unless caller asked explicitly)
 TUNED_OK=false
 # skip discovery entirely when models/tuned/ doesn't exist yet — nothing to find
 if [ -n "${TUNED}" ] || [ -d "${MODELS_DIR}/tuned" ]; then
-    SRC="${MODELS_DIR}/tuned/${TUNED:-${BASE}}"
-    # auto-discover: first tuned dir whose name contains the slug or the vendor prefix
+    SRC="${MODELS_DIR}/tuned/${TUNED}"
+    # auto-discover: newest converted GGUF four levels in (<vendor>/<slug>/<ts>/adapter.gguf)
     if [ -z "${TUNED}" ]; then
-        match=$(find "${MODELS_DIR}/tuned" -maxdepth 1 -type d \( -name "*${BASE##*/}*" -o -name "*${BASE%%/*}*" \) 2>/dev/null | head -1)
-        [ -n "${match}" ] && SRC="${match}"
+        match=$(find "${MODELS_DIR}/tuned" -mindepth 4 -maxdepth 4 -name adapter.gguf 2>/dev/null \
+            | grep -F "${BASE##*/}" | sort -r | head -1 || true)
+        [ -n "${match}" ] && SRC="$(dirname "${match}")"
     fi
     # only wipe live/tuned when we actually have a replacement ready
     if [ -f "${SRC}/adapter.gguf" ]; then
