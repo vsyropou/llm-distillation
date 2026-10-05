@@ -46,9 +46,24 @@ transformers:
         democrat: democrat
       other: other
       null_bucket: Undefined
+  - type: filter
+    params:
+      field: Label
+      value: half-true
+      eq: false
+  - type: bucketize
+    params:
+      field: Label
+      mapping:
+        "true": "true"
+        "mostly-true": "true"
+        "barely-true": "false"
+        "false": "false"
+        "extremely-false": "false"
+      other: other
+      null_bucket: Undefined
   - type: deduplicate
   - type: verdict-prompt
-
 
 sampler:
   type: stratified
