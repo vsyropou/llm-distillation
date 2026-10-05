@@ -9,7 +9,7 @@ from app.schemas import Explanation, ModelRequest, ModelResponse
 PWD = Path(__file__).parent
 
 
-def get_predict_base() -> Callable[[ModelRequest], ModelResponse]:
+def get_predict_base() -> Callable[[list[ModelRequest]], ModelResponse]:
     """Compose the full predict function dependency"""
 
     path = PWD / "serve-base-model.yaml"
@@ -19,7 +19,7 @@ def get_predict_base() -> Callable[[ModelRequest], ModelResponse]:
     return partial(predict, pipeline=pipeline)
 
 
-def get_predict_tuned() -> Callable[[ModelRequest], ModelResponse]:
+def get_predict_tuned() -> Callable[[list[ModelRequest]], ModelResponse]:
     """Compose the full predict function dependency"""
 
     path = PWD / "serve-tuned-model.yaml"
@@ -29,7 +29,7 @@ def get_predict_tuned() -> Callable[[ModelRequest], ModelResponse]:
     return partial(predict, pipeline=pipeline)
 
 
-def get_explain_base() -> Callable[[ModelRequest], list[Explanation]]:
+def get_explain_base() -> Callable[[list[ModelRequest]], list[Explanation]]:
     """Compose the full explain function dependency"""
 
     path = PWD / "serve-base-model.yaml"
@@ -39,7 +39,7 @@ def get_explain_base() -> Callable[[ModelRequest], list[Explanation]]:
     return partial(explain, pipeline=pipeline)
 
 
-def get_explain_tuned() -> Callable[[ModelRequest], list[Explanation]]:
+def get_explain_tuned() -> Callable[[list[ModelRequest]], list[Explanation]]:
     """Compose the full explain function dependency"""
 
     path = PWD / "serve-tuned-model.yaml"

@@ -5,7 +5,6 @@ from typing import Any
 import numpy as np
 
 from app.pipeline.base import Pipeline
-
 from app.schemas import Document, Explanation, FeatureImportance, Features, Metrics, ModelRequest, ModelResponse, Score
 
 PWD = Path(__file__).parent
@@ -14,7 +13,7 @@ TRUE = ["true", "correct", "yes", "positive", "1"]
 FALSE = ["false", "incorrect", "no", "negative", "0"]
 
 
-def evaluate(verdicts: list[bool], labels: list[int]) -> Metrics:
+def evaluate(verdicts: list[bool | None], labels: list[int]) -> Metrics:
     """Score verdicts against labels (1 = true, 0 = false)."""
     tp = sum(1 for v, y in zip(verdicts, labels, strict=True) if v and y == 1)
     fp = sum(1 for v, y in zip(verdicts, labels, strict=True) if v and y == 0)
@@ -84,10 +83,10 @@ def _swap(features: Features, swap_value: str = "unknown") -> Generator[tuple[st
     for name, value in features:
         if value is None or value.lower().strip() == "":
             continue
-        features = features.model_dump()
-        features[name] = swap_value
+        swapped = features.model_dump()
+        swapped[name] = swap_value
 
-        yield (name, Features(**features))
+        yield (name, Features(**swapped))
 
 
 def explain(requests: list[ModelRequest], pipeline: Pipeline) -> list[Explanation]:

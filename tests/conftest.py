@@ -1,4 +1,4 @@
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 from typing import Any
 
 import pytest
@@ -10,6 +10,8 @@ from app.api.dependencies import get_config
 from app.api.factories import app_factory
 from app.api.middlewares.events import LazyProducer
 from app.config import AppConfig, get_environment_config
+from app.models.dependencies import get_predict_base
+from app.schemas import ModelRequest, ModelResponse
 
 
 @pytest.fixture
@@ -26,10 +28,15 @@ def mock_producer() -> LazyProducer:
     return LazyProducer()
 
 
+def test_predict(requests: list[ModelRequest]) -> ModelResponse:
+    return ModelResponse(scores=[])
+
+
 @pytest_asyncio.fixture
-async def test_app(test_config: AppConfig, mock_producer: LazyProducer) -> AsyncGenerator[FastAPI, None]:
+async def test_app(test_config: AppConfig, mock_producer: LazyProducer) -> AsyncGenerator[FastAPI]:
     app = app_factory(test_config, mock_producer)
     app.dependency_overrides[get_config] = lambda: test_config
+    app.dependency_overrides[get_predict_base] = lambda: test_predict
     try:
         async with app.router.lifespan_context(app):
             yield app
@@ -38,7 +45,7 @@ async def test_app(test_config: AppConfig, mock_producer: LazyProducer) -> Async
 
 
 @pytest_asyncio.fixture
-async def test_client(test_app: FastAPI) -> AsyncGenerator[AsyncClient, None]:
+async def test_client(test_app: FastAPI) -> AsyncGenerator[AsyncClient]:
     async with AsyncClient(
         transport=ASGITransport(app=test_app),
         base_url="http://test",
