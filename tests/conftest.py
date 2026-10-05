@@ -1,4 +1,4 @@
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator
 from typing import Any
 
 import pytest
@@ -28,7 +28,7 @@ def mock_producer() -> LazyProducer:
     return LazyProducer()
 
 
-def test_predict(requests: list[ModelRequest]) -> ModelResponse:
+def test_predict(_requests: list[ModelRequest]) -> ModelResponse:
     return ModelResponse(scores=[])
 
 
