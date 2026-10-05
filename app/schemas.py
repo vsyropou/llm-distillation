@@ -37,7 +37,7 @@ class MetadataField(CustomModel):
 
 class Document(CustomModel):
     source: str = Field(description="The original document.")
-    metadata: dict[str, Any] = Field(default=dict, description="Additional metadata to attach to the data.")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata to attach to the data.")
     messages: list[dict[str, Any]] | None = Field(default=None, description="Chat-format messages for tuning.")
     split: str | None = Field(None, description="The data split, e.g. train, validation, test")
 

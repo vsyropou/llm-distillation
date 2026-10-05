@@ -19,7 +19,6 @@ from app.pipeline.destinations.io import FileDestination
 from app.pipeline.samplers import Sampler, StratifiedSampler
 from app.pipeline.sources.base import Source
 from app.pipeline.sources.csv import CSVSource
-from app.pipeline.sources.filesystem import FilesystemSource
 from app.pipeline.sources.jsonl import JSONLSource
 from app.pipeline.transformers.base import Transformer
 
@@ -92,7 +91,6 @@ class PipelineConfig(BasePipelineConfig):
 SOURCE_REGISTRY: dict[str, type[Source]] = {
     CSVSource.name: CSVSource,
     JSONLSource.name: JSONLSource,
-    FilesystemSource.name: FilesystemSource,
 }
 
 # Registry of destination implementations

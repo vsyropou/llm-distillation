@@ -6,7 +6,7 @@ from jinja2 import Environment, Template, TemplateError
 from pydantic import Field, field_validator, model_validator
 
 from app.llms.factory import build_client
-from app.llms.schemas import ChatCompletionMessage, OpenAICompatibleConfig, OpenAIConfig
+from app.llms.schemas import ChatCompletionMessage, LLMConfig
 from app.pipeline.transformers.base import Transformer
 from app.schemas import Document
 from app.templates import SYSTEM_PROMPT, USER_PROMPT
@@ -20,7 +20,7 @@ class LLMTransformer(Transformer):
     name: ClassVar[str] = "llm"
     description: ClassVar[str] = "Uses an LLM to transform the document via a prompt."
 
-    model: OpenAIConfig | OpenAICompatibleConfig = Field(description="The model to use for the transformer.")
+    model: LLMConfig = Field(description="The model to use for the transformer.")
     system_prompt: str | None = Field(SYSTEM_PROMPT, description="The system prompt template to use for the model.")
     user_prompt_template: str = Field(USER_PROMPT, description="The user prompt template to use for the model.")
     response_format: dict[str, Any] | None = Field(

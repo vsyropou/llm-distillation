@@ -56,6 +56,7 @@ def make_classification_metrics(tokenizer: AutoTokenizer) -> Callable[[EvalPredi
 def run_tuning(
     jsonl_path: Path, base_model: str, out_dir: Path, epochs: int = 1, params: dict[str, Any] | None = None
 ) -> None:
+    # TODO: Module out this data prep in order to be able to test i
     params = params or {}
     dataset = load_dataset("json", data_files=str(jsonl_path), split="train").remove_columns(["source", "metadata"])
 

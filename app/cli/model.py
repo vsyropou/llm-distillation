@@ -55,25 +55,31 @@ def tune(
 ) -> None:
     """Fine tune a base_model on jsonl_path data, using tuning params."""
 
-    # read hyperparameters
-    with params.open() as config_file:
-        hyperparameters = yaml.safe_load(config_file)
+    try:
+        # read hyperparameters
+        with params.open() as config_file:
+            hyperparameters = yaml.safe_load(config_file)
 
-    # model output path
-    path = out_dir / base_model / str(dt.datetime.now(dt.UTC))
-    t.run_tuning(
-        jsonl_path=jsonl_path,
-        base_model=base_model,
-        out_dir=path,
-        epochs=epochs,
-        params=hyperparameters,
-    )
+        # model output path
+        path = out_dir / base_model / str(dt.datetime.now(dt.UTC))
+        t.run_tuning(
+            jsonl_path=jsonl_path,
+            base_model=base_model,
+            out_dir=path,
+            epochs=epochs,
+            params=hyperparameters,
+        )
 
-    # write hyperparameters
-    with open(path / "hyperparameters.yaml", "w") as config_file:
-        yaml.dump(hyperparameters, config_file)
+        # write hyperparameters
+        with open(path / "hyperparameters.yaml", "w") as config_file:
+            yaml.dump(hyperparameters, config_file)
 
-    typer.echo(f"adapter saved to {path}")
+        typer.echo(f"adapter saved to {path}")
+
+    except ValueError as e:
+        err_console.print(str(e))
+    except HTTPError as e:
+        err_console.print(str(e))
 
 
 @app.command()

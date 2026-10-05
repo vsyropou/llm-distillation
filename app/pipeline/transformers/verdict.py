@@ -28,7 +28,7 @@ class VerdictPromptTransformer(Transformer):
     label_field: str = Field(default="Label", description="Metadata field containing the truth label.")
 
     def _render_user(self, document: Document) -> str:
-        return jinja2.Template(USER_PROMPT).render(document)
+        return jinja2.Template(USER_PROMPT).render(document)  # type: ignore[no-any-return]
 
     def _build_assistant(self, document: Document) -> str:
         label = document.metadata.get(self.label_field)

@@ -11,26 +11,6 @@ class EnvVar(BaseModel):
     envvar: str = Field(description="The name of the environment variable to use")
 
 
-class OpenAIConfig(CustomModel):
-    provider: Literal["openai"] = "openai"
-    model: str = Field(description="The name of the model")
-    api_key: str | EnvVar | None = Field(None, description="The API key to use on each request.")
-    base_url: str | None = Field(None, description="URL to use for overriding OpenAI default URL.")
-
-    @model_validator(mode="after")
-    def render_templates(self) -> "OpenAICompatibleConfig":
-        context = ModelConfig().model_dump(exclude_none=True)
-        for field in ("model", "base_url", "api_key"):
-            value = getattr(self, field)
-            if isinstance(value, str) and "{{" in value:
-                try:
-                    rendered = Template(value).render(**context)
-                except TemplateError as e:
-                    raise ValueError(f"Invalid Jinja template in {field}: {e}")
-                setattr(self, field, rendered)
-        return self
-
-
 class OpenAICompatibleConfig(CustomModel):
     provider: Literal["openai-compatible"] = "openai-compatible"
     model: str = Field(description="The name of the model")
@@ -62,7 +42,7 @@ class OpenAICompatibleConfig(CustomModel):
         return self
 
 
-LLMConfig = OpenAIConfig | OpenAICompatibleConfig
+LLMConfig = OpenAICompatibleConfig
 
 
 class ChatCompletionMessage(CustomModel):

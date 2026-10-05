@@ -29,7 +29,7 @@ def confidence(logprobs: list[dict[str, Any]], pos: int = 0) -> dict[str, float]
     """This assumes that the model always outputs exactly one token"""
 
     odds = np.exp(logprobs[pos]["logprob"])
-    is_true = logprobs[pos]["token"].lower().strip in TRUE
+    is_true = logprobs[pos]["token"].lower().strip() in TRUE
     truthy = np.mean([t["logprob"] for t in logprobs[pos]["top_logprobs"] if t["token"].lower().strip() in TRUE])
     falsy = np.mean([t["logprob"] for t in logprobs[pos]["top_logprobs"] if t["token"].lower().strip() in FALSE])
 
@@ -69,7 +69,7 @@ def predict(requests: list[ModelRequest], pipeline: Pipeline) -> ModelResponse:
         pass
     # TODO: More safety for when the model does not respond correctly
     elif len(labels) != len(requests):
-        meta["error"] = "Not every data point has a true label. Skipping evaluation."
+        meta = {"error": "Not every data point has a true label. Skipping evaluation."}
     else:
         verdicts = [s.is_true for s in scores]
 
