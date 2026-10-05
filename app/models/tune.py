@@ -4,6 +4,7 @@ Fine-tuning entry points: LoRA SFT on chat-format jsonl → adapter on disk.
 
 import json
 import re
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -18,13 +19,14 @@ _IGNORE = -100
 _VERDICT = re.compile(r":\s*(true|false)\b")
 
 
+# TODO: Remove them. Proved to wishful thinking
 def _is_true(text: str) -> bool | None:
     """Extract the boolean value from a `{"is_true": <bool>}` string, or None if not parseable."""
     match = _VERDICT.search(text)
     return match.group(1) == "true" if match else None
 
 
-def make_classification_metrics(tokenizer: AutoTokenizer):
+def make_classification_metrics(tokenizer: AutoTokenizer) -> Callable[[EvalPrediction], dict[str, float]]:
     def compute_metrics(eval_prediction: EvalPrediction) -> dict[str, float]:
         predictions, labels = eval_prediction
         if labels is None or not isinstance(predictions, np.ndarray):
@@ -52,8 +54,9 @@ def make_classification_metrics(tokenizer: AutoTokenizer):
 
 
 def run_tuning(
-    jsonl_path: Path, base_model: str, out_dir: Path, epochs: int = 1, params: dict[str, Any] = None
+    jsonl_path: Path, base_model: str, out_dir: Path, epochs: int = 1, params: dict[str, Any] | None = None
 ) -> None:
+    params = params or {}
     dataset = load_dataset("json", data_files=str(jsonl_path), split="train").remove_columns(["source", "metadata"])
 
     train_ds = dataset.filter(lambda r: r["split"] == "train")

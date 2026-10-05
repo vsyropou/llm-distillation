@@ -23,10 +23,10 @@ class PipelineRunner:
 
     def __init__(
         self,
-        source: Source,
         pipeline: Pipeline,
         destination: Destination[Document],
         batch_size: int = 10,
+        source: Source | None = None,
         adapter: Adapter | None = None,
         sampler: Sampler | None = None,
     ) -> None:

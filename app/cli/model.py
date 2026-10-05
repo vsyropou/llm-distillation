@@ -37,7 +37,7 @@ def tune(
             readable=True,
             file_okay=True,
             dir_okay=False,
-            help="Chat-format jsonl produced by `model prepare`.",
+            help="Chat-format jsonl produced by `model prepare`, e.g. data/prepare-sft.jsonl.",
         ),
     ],
     out_dir: Path = typer.Option(Path("models/tuned"), "--out"),
