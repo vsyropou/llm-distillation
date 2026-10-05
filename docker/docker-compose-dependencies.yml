@@ -81,7 +81,7 @@ services:
   llama-base:
     image: ghcr.io/ggml-org/llama.cpp:server
     container_name: app-llama-base
-    command: ["-m", "/models/base.gguf", "--port", "8080", "--host", "0.0.0.0"]
+    command: ["-m", "/models/live/base/adapter.gguf", "--port", "8080", "--host", "0.0.0.0"]
     ports:
       - "11434:8080"
     volumes:
@@ -97,7 +97,7 @@ services:
   llama-tuned:
     image: ghcr.io/ggml-org/llama.cpp:server
     container_name: app-llama-tuned
-    command: ["-m", "/models/base.gguf", "--lora", "/models/adapter.gguf", "--port", "8080", "--host", "0.0.0.0"]
+    command: ["-m", "/models/live/base/adapter.gguf", "--lora", "/models/live/tuned/adapter.gguf", "--port", "8080", "--host", "0.0.0.0"]
     ports:
       - "8081:8080"
     volumes:

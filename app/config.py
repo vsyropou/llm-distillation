@@ -32,11 +32,11 @@ class MlflowConfig(BaseSettings):
 class ModelConfig(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
 
-    model: str | None = "/models/base.gguf"
+    model: str | None = "/models/live/base/Qwen/Qwen2.5-0.5B-Instruct/adapter.gguf"
     base_url: str | None = "http://localhost:11434/v1"
     api_key: str | None = "test_key"
 
-    tuned_model: str | None = "factcheck"
+    tuned_model: str | None = "/models/live/tuned/Qwen/Qwen2.5-0.5B-Instruct/adapter.gguf"
     tuned_base_url: str | None = "http://localhost:8081/v1"
 
 

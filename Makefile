@@ -167,21 +167,28 @@ start-develop: ## to start app and dependencies in a containerized development e
 	$(AT)$(DOCKER) compose -f ${DOCKER_COMPOSE_FILE} up --build --remove-orphans || ${FAIL}
 	$(AT)$(OK) Started app in docker compose
 
-.PHONY: model-base
-MODELS_DIR := $(PWD)/models
-ADAPTER_DIR ?= $(MODELS_DIR)/factcheck
-LLAMACPP_DIR := $(PWD)/.llama.cpp
+.PHONY: model-download
+model-download: ## fetch base models
+	$(AT)$(INFO) fetching base models...
+	$(AT)$(CURDIR)/scripts/model-download.sh || ${FAIL}
+	$(AT)$(OK) fetched base models
 
-model-base:  ## fetch qwen2.5-0.5B GGUF
-	mkdir -p $(MODELS_DIR)
-	curl -L -o $(MODELS_DIR)/base.gguf https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf
+.PHONY: model-convert
+model-convert: ## convert tuned LoRA models to GGUF (llama.cpp path)
+	$(AT)$(INFO) converting tuned models...
+	$(AT)$(CURDIR)/scripts/model-convert.sh || ${FAIL}
+	$(AT)$(OK) converted tuned models
 
-.PHONY: model-register
-model-register: model-base  ## convert LoRA to GGUF (llama.cpp path)
-	mkdir -p $(MODELS_DIR)
-	@test -d $(LLAMACPP_DIR) || git clone --depth 1 https://github.com/ggml-org/llama.cpp $(LLAMACPP_DIR)
-	$(UV) run python $(LLAMACPP_DIR)/convert_lora_to_gguf.py $(ADAPTER_DIR) --outfile $(MODELS_DIR)/adapter.gguf
-	@$(OK) Converted $(ADAPTER_DIR) → $(MODELS_DIR)/adapter.gguf
+# stage a base (+matching tuned if found) into models/live, then restart the llama services
+.PHONY: model-stage
+model-stage: ## stage MODEL=<base> (e.g. Qwen/Qwen2.5-0.5B-Instruct) into models/live and bounce llama services
+	$(AT)[ -n "${MODEL}" ] || (echo "usage: make model-stage MODEL=<base-model>"; $(CURDIR)/scripts/model-stage.sh; false)
+	$(AT)$(INFO) staging ${MODEL}...
+	$(AT)$(CURDIR)/scripts/model-stage.sh ${MODEL} || ${FAIL}
+	$(AT)SERVICES=$$(test -f models/live/tuned/adapter.gguf && echo "llama-base llama-tuned" || echo "llama-base"); \
+	$(DOCKER) compose -f ${DOCKER_COMPOSE_DEPS_FILE} stop $$SERVICES; \
+	$(DOCKER) compose -f ${DOCKER_COMPOSE_DEPS_FILE} up -d --wait $$SERVICES || ${FAIL}
+	$(AT)$(OK) staged ${MODEL} and restarted llama services
 
 .PHONY: stop
 stop: ## to stop containerized environment
