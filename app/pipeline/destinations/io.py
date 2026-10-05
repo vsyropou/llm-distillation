@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from typing import Any, ClassVar
 
 from pydantic import BaseModel, Field
@@ -23,6 +24,8 @@ class FileDestination(Destination[Any]):
 
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
+        if self.filename != "-":
+            Path(self.filename).parent.mkdir(parents=True, exist_ok=True)
 
     def _as_json(self, item: P) -> str:
         if isinstance(item, BaseModel):

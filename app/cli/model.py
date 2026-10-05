@@ -105,7 +105,7 @@ def score(
         runner = PipelineRunner(
             source=source,
             pipeline=pipeline,
-            destination=FileDestination(filename=filename, as_json=destination.as_json),
+            destination=FileDestination(filename=str(filename), as_json=destination.as_json),
             batch_size=batch_size,
             adapter=adapter,
             sampler=sampler,
