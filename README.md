@@ -1,0 +1,157 @@
+# app
+
+An LLM-based fact-checker: a base **Qwen2.5-0.5B-Instruct** and a LoRA-fine-tuned variant are served via llama.cpp (OpenAI-compatible endpoints) and compared on a held-out test split. A FastAPI surface wraps the same pipeline used for offline prep/tuning/scoring. Kafka audit, Prometheus, OTel, Sentry, k8s-ready probes included.
+
+## Install & configure
+
+Prerequisites:
+
+- Python ≥ 3.13
+- [uv](https://docs.astral.sh/uv/) — package/dependency manager (`curl -LsSf https://astral.sh/uv/install.sh | sh`)
+- [Docker](https://www.docker.com/get-started) + the compose plugin
+
+Setup:
+
+1. `uv sync` — install dependencies into `.venv/`.
+2. `cp .env.example .env` and fill in values. Notable keys:
+   - `API_TOKEN` — leave empty to disable bearer auth on `/api/v1/*`.
+   - `KAFKA_BROKERS` — leave empty to disable audit logging.
+   - `OTEL_ENDPOINT` — defaults are correct for host-run; compose overrides.
+   - `MODEL_MODEL` / `MODEL_TUNED_MODEL` — paths used by the pipeline YAMLs via `{{ model }}` / `{{ tuned_model }}` templating (defaults cover `make start`).
+
+## Run
+
+All Python goes through `uv run …`.
+
+### Offline data & tuning
+
+| Task                        | Command                                                                                                   | Output                                                                  |
+|-----------------------------|------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
+| Cleaning                    | `uv run app pipeline run pipelines/data-preparation.yaml`                                                 | `data/data-preparation.jsonl`                                           |
+| Tuning prep (SFT splits)    | `uv run app pipeline run pipelines/prepare-sft.yaml`                                                      | `data/prepare-sft.jsonl` (`stratified` 80/10/10, `verdict-prompt` chat) |
+| Visualisation               | `uv run streamlit run analysis/app.py`                                                                    | EDA + base-vs-tuned comparison                                          |
+| Tune (LoRA SFT)             | `uv run app model tune Qwen/Qwen2.5-0.5B-Instruct --data data/prepare-sft.jsonl`                          | `models/tuned/<vendor>/<slug>/<ts>/adapter*` + `metrics.json`           |
+| Score base                  | `uv run app model score pipelines/score-base-model.yaml --model Qwen/Qwen2.5-0.5B-Instruct`               | `data/score-base-model/<model>/<ts>/score-base-model.jsonl`             |
+| Score tuned                 | `uv run app model score pipelines/score-tuned-model.yaml --model Qwen/Qwen2.5-0.5B-Instruct`              | `data/score-tuned-model/<model>/<ts>/score-tuned-model.jsonl`           |
+
+Pipelines, transformers, sources, sampler live under `docs/pipeline.md`. Tuning params in `hyperparameters/base.yaml`.
+
+### Serving (llama.cpp)
+
+```bash
+make model-download              # fetch base GGUFs → models/base/<hf-id>/
+make model-convert               # newest tuned LoRA → adapter.gguf (llama.cpp clone on first run)
+make model-stage MODEL=Qwen/Qwen2.5-0.5B-Instruct   # stage into models/live/{base,tuned}/
+make llama-up                    # restart llama-base (11434) / llama-tuned (8081)
+```
+
+### API
+
+```bash
+docker compose -f docker/docker-compose.yml up -d  # or: make start
+```
+
+- `POST /api/v1/base/predict` — score with base model
+- `POST /api/v1/tuned/predict` — score with tuned model
+- `POST /api/v1/{base,tuned}/explain` — feature-importance (swap unknown)
+- `GET /healthz` · `/readyz` — k8s probes (Kafka + llama.cpp)
+- `GET /metrics` — Prometheus exporter
+
+Bearer auth on `/api/v1/*` when `API_TOKEN` is set. Full HTTP surface documented in [`app/api/factories.py`](app/api/factories.py).
+
+### Tests & CI
+
+```bash
+make python-test      # pytest + coverage → htmlcov/
+make python-lint      # ruff + ruff format + mypy (strict)
+uv run pytest tests/checks/test_checks.py::TestAggregate::test_ok_matrix   # single test
+```
+
+GitHub Actions: [`.github/workflows/test.yml`](.github/workflows/test.yml), [`.github/workflows/build.yml`](.github/workflows/build.yml). K8s Deployment + Service: [`k8s/deployment.yaml`](k8s/deployment.yaml).
+
+### Observability
+
+Compose brings up the local stack:
+
+- **Prometheus** — http://localhost:9090 (scrapes the app's `/metrics`)
+- **Jaeger** — http://localhost:16686 (OTel traces from `app/tracing.py`)
+- **Kafka UI** — http://localhost:8080 (audit request/response topics written by `KafkaMiddleware`)
+- **OTel collector** — OTLP HTTP on http://localhost:4318
+
+See [`docker/docker-compose.yml`](docker/docker-compose.yml).
+
+## Package structure
+
+```
+app/            FastAPI surface + CLI + pipeline + LLM wrappers
+├── api/            factories.py (app_factory, middlewares), main.py (bootstrap)
+├── models/         router.py (base/tuned /predict /explain), dependencies.py (DI), functions.py (score/predict/explain), tune.py (LoRA SFT)
+├── pipeline/       base.py, runner.py, config.py (registries), transformers/
+├── llms/           factory.py + OpenAI-compatible clients ({{ model }} templating)
+├── cli/            typer: pipeline + model subcommands
+├── config.py       AppConfig (env-driven), Sentry/Otel/Mlflow/Model sub-configs
+├── checks/         /healthz /readyz
+├── tracing.py      OTel setup
+├── schemas.py      Document/Score/ModelResponse/Explanation/Features
+├── templates.py    prompts
+analysis/       Streamlit (queries.py, charts.py, app.py)
+data/           raw csv + prepared jsonl + score jsonl
+models/         base/<hf-id>/, tuned/<vendor>/<slug>/<ts>/, live/{base,tuned}/
+pipelines/      YAML specs (data-prep, prepare-sft, score-{base,tuned})
+hyperparameters/ LoRA + SFT params
+docker/         compose files
+docs/           pipeline.md (deep dive)
+scripts/        model-download/convert/stage sh + smoke predict
+k8s/            deployment.yaml
+```
+
+## Architecture
+
+```
+                    ┌──────────────────────────┐
+                    │  data/data.csv           │
+                    └─────────────┬────────────┘
+                                  │
+        pipelines/*.yaml  ◄─────┐ │
+     (YAML-driven: source →     │ │
+      adapter → transformers →  │ │
+      sampler → destination)    │ │
+                                ▼ ▼
+                  ┌─────────────────────────┐
+     CSV ───────► │  pipelines/prepare-sft  │ ─► data/prepare-sft.jsonl
+                  └─────────────┬───────────┘
+                                │
+                                ▼
+                  ┌─────────────────────────┐
+                  │  app/cli/model.py:tune  │ ─► models/tuned/<vendor>/<slug>/<ts>/
+                  │  (trl.SFTTrainer +      │    + metrics.json
+                  │   peft.LoRA)            │
+                  └─────────────┬───────────┘
+                                │
+            make model-convert + make model-stage (llama.cpp)
+                                │
+                                ▼
+                models/live/{base,tuned}/adapter.gguf
+                                │
+        ┌───────────────────────┴────────────────────────────┐
+        │                                                    │
+        ▼                                                    ▼
+  llama-base  (host 11434)                            llama-tuned (host 8081)
+  OpenAI-compatible                                   OpenAI-compatible
+        │                                                    │
+        └────────────────┬───────────────────────────────────┘
+                         │
+                         ▼
+                ┌─────────────────┐           ┌────────────────────┐
+   HTTP ──────► │ FastAPI app     │ /predict  │  app/models/       │
+                │ app/api/        │ ─────────►│  router.py +       │
+                │ factories.py    │           │  functions.py      │
+                │                 │           │  predict() →       │
+                │                 │           │  pipeline.process  │
+                └─────┬───────────┘           └────────────────────┘
+                      │
+                      ▼  side effects
+                Kafka audit · Prometheus /metrics · OTel traces · Sentry
+```
+
+The serving surface reuses the same `Pipeline` mechanism as offline prep — one pipeline for both. Deep dive in [`docs/pipeline.md`](docs/pipeline.md).
