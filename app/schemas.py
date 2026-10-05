@@ -60,7 +60,7 @@ class ModelRequest(CustomModel):
     features: Features = Field(description="The data point (features).")
     label: int | None = Field(
         None,
-        description="Optional list of labels corresponding to the documents. If provided, evaluation metrics will be returned.",
+        description="Optional label corresponding to the document. If provided, evaluation metrics will be returned.",
     )
     meta: dict | None = Field(None, description="Request metadata")
 

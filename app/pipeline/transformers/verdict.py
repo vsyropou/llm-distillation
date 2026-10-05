@@ -6,7 +6,6 @@ message records (system/user/assistant) under document.metadata.messages. Compan
 factcheck fine-tuning pipeline.
 """
 
-import json
 from typing import Any, ClassVar
 
 import jinja2

@@ -1,5 +1,6 @@
+from collections.abc import Generator
 from pathlib import Path
-from typing import Any, Generator
+from typing import Any
 
 import numpy as np
 from transformers import Pipeline
@@ -14,13 +15,13 @@ FALSE = ["false", "incorrect", "no", "negative", "0"]
 
 def evaluate(verdicts: list[bool], labels: list[int]) -> Metrics:
     """Score verdicts against labels (1 = true, 0 = false)."""
-    tp = sum(1 for v, l in zip(verdicts, labels, strict=True) if v and l == 1)
-    fp = sum(1 for v, l in zip(verdicts, labels, strict=True) if v and l == 0)
-    fn = sum(1 for v, l in zip(verdicts, labels, strict=True) if not v and l == 1)
+    tp = sum(1 for v, y in zip(verdicts, labels, strict=True) if v and y == 1)
+    fp = sum(1 for v, y in zip(verdicts, labels, strict=True) if v and y == 0)
+    fn = sum(1 for v, y in zip(verdicts, labels, strict=True) if not v and y == 1)
     precision = tp / (tp + fp) if tp + fp else 0.0
     recall = tp / (tp + fn) if tp + fn else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
-    accuracy = sum(1 for v, l in zip(verdicts, labels, strict=True) if v == (l == 1)) / len(labels)
+    accuracy = sum(1 for v, y in zip(verdicts, labels, strict=True) if v == (y == 1)) / len(labels)
     return Metrics(accuracy=accuracy, precision=precision, recall=recall, f1_score=f1)
 
 

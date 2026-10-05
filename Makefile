@@ -103,7 +103,7 @@ python-lint: ## to run linters on python code
 	$(AT)$(INFO) python lint...
 	$(AT)$(UV) run ruff check . || ${FAIL}
 	$(AT)$(UV) run ruff format --check || ${FAIL}
-	$(AT)$(UV) run mypy app --check || ${FAIL}
+	$(AT)$(UV) run mypy app || ${FAIL}
 
 
 .PHONY: python-licensecheck

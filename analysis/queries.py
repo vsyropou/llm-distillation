@@ -14,13 +14,25 @@ def set_source(path: Path) -> None:
     """Re-point the view and bust all `@cache` query results."""
     global _SOURCE
     _SOURCE = path
-    for fn in (counts, counts_exploded, word_counts, crosstab, crosstab_exploded, label_crosstab, contradicting_label_rows):
+    for fn in (
+        counts,
+        counts_exploded,
+        word_counts,
+        crosstab,
+        crosstab_exploded,
+        label_crosstab,
+        contradicting_label_rows,
+    ):
         fn.cache_clear()
 
 
 def _view_sql(path: Path) -> str:
     """CSV: plain. JSONL: flatten {source, metadata.*}, join list subjects with '$'."""
     if path.suffix == ".jsonl":
+        struct = (
+            "STRUCT(Label VARCHAR, subjects VARCHAR[], speaker_name VARCHAR, speaker_job VARCHAR, "
+            "speaker_state VARCHAR, speaker_affiliation VARCHAR, statement_context VARCHAR)"
+        )
         return f"""
             SELECT
                 metadata.Label AS Label,
@@ -32,7 +44,7 @@ def _view_sql(path: Path) -> str:
                 metadata.speaker_affiliation AS speaker_affiliation,
                 metadata.statement_context AS statement_context
             FROM read_json('{path}', format='newline_delimited',
-                         columns={{source: 'VARCHAR', metadata: 'STRUCT(Label VARCHAR, subjects VARCHAR[], speaker_name VARCHAR, speaker_job VARCHAR, speaker_state VARCHAR, speaker_affiliation VARCHAR, statement_context VARCHAR)'}})
+                         columns={{source: 'VARCHAR', metadata: '{struct}'}})
         """
     return f"SELECT * FROM read_csv_auto('{path}', header=true)"
 
@@ -49,7 +61,7 @@ def counts(col: str) -> duckdb.DuckDBPyRelation:
     if col == "Label":
         return _con().query(
             "SELECT Label AS value, COUNT(*) AS n FROM data GROUP BY 1 ORDER BY CASE value "
-            + " ".join(f"WHEN '{l}' THEN {i}" for i, l in enumerate(ORDERED_LABELS))
+            + " ".join(f"WHEN '{lb}' THEN {i}" for i, lb in enumerate(ORDERED_LABELS))
             + " END"
         )
     return _con().query(

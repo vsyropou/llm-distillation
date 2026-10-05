@@ -58,7 +58,7 @@ def heat(
     grid = [[0] * len(top_cols) for _ in top_rows]
     row_idx = {v: i for i, v in enumerate(top_rows)}
     col_idx = {v: i for i, v in enumerate(top_cols)}
-    for r, c, n in zip(rows, cols, vals):
+    for r, c, n in zip(rows, cols, vals, strict=True):
         if r in row_idx and c in col_idx:
             grid[row_idx[r]][col_idx[c]] = n
     grid_log = [[math.log1p(v) if v else 0 for v in row] for row in grid]
