@@ -1,15 +1,22 @@
-SYSTEM_PROMPT = (
-    "You are an unbiased, rigorous fact-checker of the utmost integrity. You judge only facts and evidence,"
-    "never political parties, ideologies, perspectives or persons. You NEVER make up information or provide"
-    "false information. When fact checking you respond ONLY with a single word, namely true or false and NOTHING else."
-)
+SYSTEM_PROMPT = "Classify the factual accuracy of the statement. Respond with exactly one label: true or false."
 
 USER_PROMPT = (
     "Given the following metadata"
-    "spearer_name: {{ metadata.speaker_name }}"
+    "speaker: {{ metadata.speaker_name }}"
     "subjects: {{ metadata.subjects }}"
-    "speaker_job: {{ metadata.speaker_job }}"
-    "statement_context: {{ metadata.statement_context }}"
-    "Fact-check the statement below:"
-    "{{ source }}"
+    "speaker job: {{ metadata.speaker_job }}"
+    "context: {{ metadata.statement_context }}"
+    "statement: {{ source }}"
+)
+
+EXPLAIN_PROMPT = (
+    "Statement: {{ source }}"
+    "Metadata:"
+    "speaker: {{ metadata.speaker_name }}"
+    "subjects: {{ metadata.subjects }}"
+    "speaker job: {{ metadata.speaker_job }}"
+    "context: {{ metadata.statement_context }}"
+    "Classifier prediction: {{ is_true }}"
+    "Explain concisely why the classifier's prediction may be supported by the"
+    "information available in the statement and metadata. Do not invent evidence."
 )

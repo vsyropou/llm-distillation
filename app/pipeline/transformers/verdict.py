@@ -41,7 +41,7 @@ class VerdictPromptTransformer(Transformer):
             is_true = False
         else:
             raise ValueError(f"Unknown label: {label!r}")
-        return json.dumps({"is_true": is_true})
+        return is_true
 
     def transform(self, document: Document) -> list[Document]:
 
