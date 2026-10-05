@@ -25,31 +25,29 @@ All Python goes through `uv run …`.
 
 ### Offline data & tuning
 
-| Task                        | Command                                                                                                   | Output                                                                  |
-|-----------------------------|------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| Cleaning                    | `uv run app pipeline run pipelines/data-preparation.yaml`                                                 | `data/data-preparation.jsonl`                                           |
-| Tuning prep (SFT splits)    | `uv run app pipeline run pipelines/prepare-sft.yaml`                                                      | `data/prepare-sft.jsonl` (`stratified` 80/10/10, `verdict-prompt` chat) |
-| Visualisation               | `uv run streamlit run analysis/app.py`                                                                    | EDA + base-vs-tuned comparison                                          |
-| Tune (LoRA SFT)             | `uv run app model tune Qwen/Qwen2.5-0.5B-Instruct --data data/prepare-sft.jsonl`                          | `models/tuned/<vendor>/<slug>/<ts>/adapter*` + `metrics.json`           |
-| Score base                  | `uv run app model score pipelines/score-base-model.yaml --model Qwen/Qwen2.5-0.5B-Instruct`               | `data/score-base-model/<model>/<ts>/score-base-model.jsonl`             |
-| Score tuned                 | `uv run app model score pipelines/score-tuned-model.yaml --model Qwen/Qwen2.5-0.5B-Instruct`              | `data/score-tuned-model/<model>/<ts>/score-tuned-model.jsonl`           |
+| Task                        | Command                                                                                                                                   | Output                                                                  |
+|-----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
+| Cleaning                    | `uv run app pipeline run` [`pipelines/data-preparation.yaml`](pipelines/data-preparation.yaml)                                            | `data/data-preparation.jsonl`                                           |
+| Tuning prep (SFT splits)    | `uv run app pipeline run` [`pipelines/prepare-sft.yaml`](pipelines/prepare-sft.yaml)                                                      | `data/prepare-sft.jsonl` (`stratified` 80/10/10, `verdict-prompt` chat) |
+| Fetch base GGUFs            | `make model-download` (→ [`scripts/model-download.sh`](scripts/model-download.sh))                                                        | `models/base/<hf-id>/`                                                  |
+| Tune (LoRA SFT)             | `uv run app model tune Qwen/Qwen2.5-0.5B-Instruct --data data/prepare-sft.jsonl` (→ [`app/cli/model.py`](app/cli/model.py))                 | `models/tuned/<vendor>/<slug>/<ts>/adapter*` + `metrics.json`           |
+| Convert & stage             | `make model-convert` / `make model-stage MODEL=…` (→ [`Makefile`](Makefile))                                                            | `models/live/{base,tuned}/` + llama services restarted                  |
+| Score base                  | `uv run app model score` [`pipelines/score-base-model.yaml`](pipelines/score-base-model.yaml) `--model Qwen/Qwen2.5-0.5B-Instruct`          | `data/score-base-model/<model>/<ts>/score-base-model.jsonl`             |
+| Score tuned                 | `uv run app model score` [`pipelines/score-tuned-model.yaml`](pipelines/score-tuned-model.yaml) `--model Qwen/Qwen2.5-0.5B-Instruct`        | `data/score-tuned-model/<model>/<ts>/score-tuned-model.jsonl`           |
+| Visualisation               | `uv run streamlit run` [`analysis/app.py`](analysis/app.py)                                                                               | EDA + base-vs-tuned comparison                                          |
 
 Pipelines, transformers, sources, sampler live under `docs/pipeline.md`. Tuning params in `hyperparameters/base.yaml`.
-
-### Serving (llama.cpp)
-
-```bash
-make model-download              # fetch base GGUFs → models/base/<hf-id>/
-make model-convert               # newest tuned LoRA → adapter.gguf (llama.cpp clone on first run)
-make model-stage MODEL=Qwen/Qwen2.5-0.5B-Instruct   # stage into models/live/{base,tuned}/
-make llama-up                    # restart llama-base (11434) / llama-tuned (8081)
-```
 
 ### API
 
 ```bash
-docker compose -f docker/docker-compose.yml up -d  # or: make start
+make start          # detached, dependencies + app (logs via docker compose logs)
+make start-develop  # attached, rebuilds on code changes
 ```
+
+App on `localhost:3000`. Swagger UI: <http://localhost:3000/app/docs> · ReDoc: <http://localhost:3000/app/redoc>.
+
+llama.cpp backends: base on host `11434`, tuned on host `8081`.
 
 - `POST /api/v1/base/predict` — score with base model
 - `POST /api/v1/tuned/predict` — score with tuned model
@@ -64,7 +62,6 @@ Bearer auth on `/api/v1/*` when `API_TOKEN` is set. Full HTTP surface documented
 ```bash
 make python-test      # pytest + coverage → htmlcov/
 make python-lint      # ruff + ruff format + mypy (strict)
-uv run pytest tests/checks/test_checks.py::TestAggregate::test_ok_matrix   # single test
 ```
 
 GitHub Actions: [`.github/workflows/test.yml`](.github/workflows/test.yml), [`.github/workflows/build.yml`](.github/workflows/build.yml). K8s Deployment + Service: [`k8s/deployment.yaml`](k8s/deployment.yaml).
