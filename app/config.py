@@ -21,14 +21,6 @@ class OtelConfig(BaseSettings):
     sample_rate: float = 1.0
 
 
-class MlflowConfig(BaseSettings):
-    model_config = SettingsConfigDict(extra="ignore")
-
-    enabled: bool = True
-    tracking_uri: str = "http://localhost:5500"
-    experiment_name: str = "app"
-
-
 class ModelConfig(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
 
@@ -78,8 +70,6 @@ class AppConfig(BaseSettings):
     kafka_ca_cert: str | None = None
 
     # Producer settings
-    client_id: str = "domain.subdomain.producer"
-    request_timeout: int = 10000
     include_request_body: bool = True
     include_response_body: bool = True
     kafka_max_retries: int = 2
@@ -91,20 +81,8 @@ class AppConfig(BaseSettings):
     # OpenTelemetry
     otel: OtelConfig = OtelConfig()
 
-    # MLflow
-    mlflow: MlflowConfig = MlflowConfig()
-
     # Model
     model: ModelConfig = ModelConfig()
-
-    # Slow response threshold (in seconds)
-    slow_response_threshold: int = 3
-
-    # storage
-    data_path: pathlib.Path = PWD.parent / "data"
-
-    # cold items
-    cold_items_file: pathlib.Path = PWD.parent / "data" / "cold" / "prod.json"
 
 
 class LocalConfig(AppConfig):

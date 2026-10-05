@@ -14,7 +14,7 @@ transformers:
     params:
       field: split
       value: test
-
+      eq: true
   - type: llm
     params:
       model:
@@ -25,7 +25,6 @@ transformers:
           {{ tuned_base_url }} 
         api_key: |
           {{ api_key }}
-        dimensions: 1024
       output_key: is_true
       logprobs: True
       top_logprobs: 15

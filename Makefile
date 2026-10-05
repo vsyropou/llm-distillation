@@ -2,9 +2,6 @@
 # Variables
 
 ## General Variables
-# Branch Variables
-PROTECTED_BRANCH := main
-CURRENT_BRANCH   := $(shell git rev-parse --abbrev-ref HEAD)
 # Use repository name as application name
 APP_NAME    := app
 # Get current commit
@@ -34,9 +31,6 @@ DOCKER_COMPOSE_FILE     += ./docker/docker-compose.yml
 
 # Docker compose file for dependencies
 DOCKER_COMPOSE_DEPS_FILE += ./docker/docker-compose-dependencies.yml
-
-# Docker compose file for score
-DOCKER_COMPOSE_SCORE_FILE += ./docker/docker-compose-score.yml
 
 # Docker options to inherit for all docker run commands
 DOCKER_OPTS             += --rm -u $$(id -u):$$(id -g) --platform "linux/amd64"
@@ -189,14 +183,6 @@ model-stage: ## stage MODEL=<base> (e.g. Qwen/Qwen2.5-0.5B-Instruct) into models
 	$(DOCKER) compose -f ${DOCKER_COMPOSE_DEPS_FILE} stop $$SERVICES; \
 	$(DOCKER) compose -f ${DOCKER_COMPOSE_DEPS_FILE} up -d --wait $$SERVICES || ${FAIL}
 	$(AT)$(OK) staged ${MODEL} and restarted llama services
-
-# stage a base (+matching tuned if found) into models/live, then restart the llama services
-.PHONY: llama-up
-llama-up: ## spawn llama host
-	$(AT)$(INFO) hosting models ...
-	$(DOCKER) compose -f ${DOCKER_COMPOSE_DEPS_FILE} stop llama-base llama-tuned; \
-	$(DOCKER) compose -f ${DOCKER_COMPOSE_DEPS_FILE} up -d --wait llama-base llama-tuned || ${FAIL}
-	$(AT)$(OK) started llama services
 
 .PHONY: stop
 stop: ## to stop containerized environment

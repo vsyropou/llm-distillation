@@ -19,24 +19,6 @@ class BaseLLMModel(metaclass=ABCMeta):
         """
         pass
 
-    @abstractmethod
-    def encode(self, texts: list[str]) -> list[list[float]]:
-        """
-        Encode the given texts to embedding vectors.
-        :param texts: The texts to create embeddings for.
-        :return: A list of the embedding vector for each text.
-        """
-        pass
-
-    @property
-    @abstractmethod
-    def dimensions(self) -> int:
-        """
-        Returns the number of dimensions of the embedding model.
-        :return: The number of dimensions of the embedding model.
-        """
-        pass
-
     @property
     @abstractmethod
     def model_name(self) -> str:

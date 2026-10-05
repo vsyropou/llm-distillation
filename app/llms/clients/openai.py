@@ -1,6 +1,6 @@
 from typing import Any
 
-from openai import NOT_GIVEN, OpenAI
+from openai import OpenAI
 from openai.types.chat import (
     ChatCompletionAssistantMessageParam,
     ChatCompletionDeveloperMessageParam,
@@ -43,26 +43,18 @@ class OpenAIModel(BaseLLMModel):
         self,
         api_key: str | None = None,
         base_url: str | None = None,
-        model: str = "text-embedding-ada-002",
-        dimensions: int | None = None,
+        model: str = "gpt-4o-mini",
     ):
         """
-        Initialize OpenAI embeddings.
+        Initialize OpenAI.
 
         :param api_key: OpenAI API key. If None, it will use the OPENAI_API_KEY environment variable
         :param base_url: Base URL for the OpenAI API. If None, it will use the default or OPENAI_BASE_URL environment
                          variable.
-        :param model: Model to use for embeddings, default is text-embedding-ada-002
-        :param dimensions: Custom dimensions for the embeddings, if None, defaults to model's standard dimensions
+        :param model: The model to use for chat completions.
         """
         self.client = OpenAI(api_key=api_key, base_url=base_url)
         self._model = model
-
-        # Set default dimensions based on the model if not specified.
-        self._dimensions = 1536 if model == "text-embedding-ada-002" else 3072
-        # Dimensions override only for models allowing it.
-        if dimensions:
-            self._dimensions = dimensions
 
     def completion(self, messages: list[ChatCompletionMessage], **kwargs: Any) -> list[str | None]:
         """
@@ -71,39 +63,12 @@ class OpenAIModel(BaseLLMModel):
         :param messages: The list of messages to pass to the LLM.
         :return: The model's response.
         """
-        # build messages
-
         response = self.client.chat.completions.create(
             messages=[_convert_message(m) for m in messages], model=self._model, **kwargs
         )
 
         # Extract the model output from the response
         return [choice.message.content for choice in response.choices]
-
-    def encode(self, texts: list[str]) -> list[list[float]]:
-        """
-        Encode the given texts to embedding vectors using OpenAI.
-        :param texts: The texts to create embeddings for.
-        :return: A list of the embedding vector for each text.
-        """
-        response = self.client.embeddings.create(
-            input=texts,
-            model=self._model,
-            dimensions=self._dimensions
-            if self._model in ("text-embedding-3-small", "text-embedding-3-large")
-            else NOT_GIVEN,
-        )
-
-        # Extract the embedding vectors from the response
-        return [data.embedding for data in response.data]
-
-    @property
-    def dimensions(self) -> int:
-        """
-        Returns the number of dimensions of the embedding model.
-        :return: The number of dimensions of the embedding model.
-        """
-        return self._dimensions
 
     @property
     def model_name(self) -> str:

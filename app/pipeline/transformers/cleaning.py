@@ -6,56 +6,10 @@ import re
 import unicodedata
 from typing import ClassVar, Literal
 
-from jinja2 import Environment, Template, TemplateSyntaxError
-from pydantic import Field, field_validator
-from spacy.lang.en.stop_words import STOP_WORDS
+from pydantic import Field
 
 from app.pipeline.transformers.base import Transformer
 from app.schemas import Document, MetadataField
-
-
-class LowercaseTransformer(Transformer):  # Non-generic since no params
-    """
-    Transformer that converts text to lowercase.
-    """
-
-    name: ClassVar[str] = "lowercase"
-    description: ClassVar[str] = "Converts all text to lowercase"
-
-    def transform(self, document: Document) -> list[Document]:
-        """
-        Convert the document's text to lowercase.
-
-        :param document: The document to transform.
-        :return: A list containing the transformed document.
-        """
-        return [Document(source=document.source.lower(), metadata=document.metadata.copy())]
-
-
-class RemoveStopwordsTransformer(Transformer):
-    """
-    Transformer that removes stopwords from text.
-    """
-
-    name: ClassVar[str] = "remove_stopwords"
-    description: ClassVar[str] = "Removes common stopwords from the text"
-    stopwords: set[str] = Field(
-        default=STOP_WORDS,
-        description="Custom set of stopwords to remove. If not provided, default English stopwords will be used.",
-    )
-
-    def transform(self, document: Document) -> list[Document]:
-        """
-        Remove stopwords from the document's text.
-
-        :param document: The document to transform.
-        :return: The input document without the stopwords.
-        """
-        words = document.source.split()
-        filtered_words = [word for word in words if word.lower() not in self.stopwords]
-        filtered_text = " ".join(filtered_words)
-
-        return [Document(source=filtered_text, metadata=document.metadata.copy())]
 
 
 class RemoveUnicodeTransformer(Transformer):
@@ -124,40 +78,6 @@ class TextNormalizationTransformer(Transformer):
         normalized_text = normalized_text.strip()
 
         return [Document(source=normalized_text, metadata=document.metadata.copy())]
-
-
-class TemplateSourceTransformer(Transformer):
-    """
-    Transformer that applies a jinja template to the document's source.
-    """
-
-    name: ClassVar[str] = "template"
-    description: ClassVar[str] = "Applies a template to the document's source"
-
-    template: str = Field(description="The jinja template to apply to the document's source")
-
-    @field_validator("template", mode="before")
-    @classmethod
-    def validate_template_syntax(cls, v: str) -> str:
-        """Validate that the template string has valid Jinja2 syntax."""
-        if not isinstance(v, str):
-            raise ValueError(f"Template must be a string, got {type(v).__name__}")
-
-        try:
-            env = Environment()
-            env.parse(v)
-            return v
-        except TemplateSyntaxError as e:
-            raise ValueError(f"Invalid Jinja2 template syntax: {e}")
-        except Exception as e:
-            raise ValueError(f"Template validation failed: {e}")
-
-    def transform(self, document: Document) -> list[Document]:
-        """
-        Apply a jinja template to the document's source.
-        """
-        template_obj = Template(self.template)
-        return [Document(source=template_obj.render(document), metadata=document.metadata.copy())]
 
 
 class SplitMetadataTransformer(Transformer):

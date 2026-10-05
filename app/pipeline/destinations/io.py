@@ -1,10 +1,13 @@
 import json
+import logging
 from pathlib import Path
 from typing import Any, ClassVar
 
 from pydantic import BaseModel, Field
 
 from app.pipeline.destinations.base import Destination, P
+
+log = logging.getLogger(__file__)
 
 
 class FileDestination(Destination[Any]):
@@ -41,3 +44,4 @@ class FileDestination(Destination[Any]):
             with open(self.filename, "a+", encoding="utf-8") as fp:
                 fp.write(item_str)
                 fp.write("\n")
+            log.info(f"Ingested: {self.filename}")

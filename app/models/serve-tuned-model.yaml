@@ -51,7 +51,6 @@ transformers:
           {{ tuned_base_url }}
         api_key: | 
           {{ api_key }}
-        dimensions: 1024
       output_key: is_true
       target: metadata
       timeout: 300
