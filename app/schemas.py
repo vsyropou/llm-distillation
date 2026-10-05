@@ -37,8 +37,8 @@ class MetadataField(CustomModel):
 
 class Document(CustomModel):
     source: str = Field(description="The original document.")
-    metadata: dict = Field(default=dict, description="Additional metadata to attach to the data.")
-    messages: list[dict] | None = Field(default=None, description="Chat-format messages for tuning.")
+    metadata: dict[str, Any] = Field(default=dict, description="Additional metadata to attach to the data.")
+    messages: list[dict[str, Any]] | None = Field(default=None, description="Chat-format messages for tuning.")
     split: str | None = Field(None, description="The data split, e.g. train, validation, test")
 
 
@@ -62,7 +62,7 @@ class ModelRequest(CustomModel):
         None,
         description="Optional label corresponding to the document. If provided, evaluation metrics will be returned.",
     )
-    meta: dict | None = Field(None, description="Request metadata")
+    meta: dict[str, Any] | None = Field(None, description="Request metadata")
 
 
 class Score(CustomModel):
@@ -84,7 +84,7 @@ class Metrics(CustomModel):
 class ModelResponse(CustomModel):
     scores: list[Score] = Field(description="The actual model responses")
     metrics: Metrics | None = Field(None, description="Optional evaluation metrics if labels were provided.")
-    meta: dict | None = Field(None, description="Rsponse metadata")
+    meta: dict[str, Any] | None = Field(None, description="Response metadata")
 
 
 class FeatureImportance(CustomModel):

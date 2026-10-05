@@ -3,7 +3,8 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from transformers import Pipeline
+
+from app.pipeline.base import Pipeline
 
 from app.schemas import Document, Explanation, FeatureImportance, Features, Metrics, ModelRequest, ModelResponse, Score
 
@@ -50,9 +51,8 @@ def score(requests: list[ModelRequest], pipeline: Pipeline) -> list[Score]:
     docs = [Document(source=req.statement, metadata=req.features.model_dump()) for req in requests]
 
     rsps = pipeline.process(docs)
-    meta = [r.metadata for r in rsps]
 
-    return [Score(is_true=m["is_true"], **confidence(m["logprobs"][0])) for m in meta]
+    return [Score(is_true=m["is_true"], **confidence(m["logprobs"][0])) for m in (r.metadata for r in rsps)]
 
 
 def predict(requests: list[ModelRequest], pipeline: Pipeline) -> ModelResponse:

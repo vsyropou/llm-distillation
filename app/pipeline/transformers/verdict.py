@@ -35,12 +35,12 @@ class VerdictPromptTransformer(Transformer):
         if not isinstance(label, str):
             raise ValueError(f"Missing label on document: {label!r}")
         if label in TRUTH:
-            is_true = True
+            verdict = "true"
         elif label in FALSE:
-            is_true = False
+            verdict = "false"
         else:
             raise ValueError(f"Unknown label: {label!r}")
-        return is_true
+        return verdict
 
     def transform(self, document: Document) -> list[Document]:
 
