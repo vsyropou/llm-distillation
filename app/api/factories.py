@@ -14,7 +14,7 @@ from app.api.middlewares.events import KafkaMiddleware, LazyProducer
 from app.api.middlewares.metrics import PrometheusMiddleware, metrics
 from app.checks import router as checks_router
 from app.config import AppConfig
-from app.models import router_tuned, router_zero
+from app.models import router
 from app.tracing import instrument_fastapi
 
 logger = getLogger(__name__)
@@ -38,6 +38,8 @@ def app_factory(config: AppConfig, producer: LazyProducer, tracer_provider: Trac
         title=config.app_name,
         description="App endpoints",
         version=__version__,
+        docs_url="/app/docs",
+        redoc_url="/app/redoc",
         contact={
             "name": "Vasilis Syropoulos",
             "email": "vsyropou5@gmail.com",
@@ -48,19 +50,19 @@ def app_factory(config: AppConfig, producer: LazyProducer, tracer_provider: Trac
 
     # Composable endpoints
     myapp.include_router(
-        router_zero.router,
-        prefix="/api/v1",
+        router.router_base,
+        prefix="/api/v1/base",
         dependencies=[Depends(require_bearer)],
     )
 
     myapp.include_router(
-        router_tuned.router,
-        prefix="/api/v1",
+        router.router_tuned,
+        prefix="/api/v1/tuned",
         dependencies=[Depends(require_bearer)],
     )
 
     # Liveness/readiness probes (root-mounted so k8s probes can hit them directly)
-    myapp.include_router(checks_router.build_router(producer))
+    myapp.include_router(checks_router.build_router(producer, config.model))
 
     # ======================= #
     # Extra Endpoints
@@ -71,9 +73,9 @@ def app_factory(config: AppConfig, producer: LazyProducer, tracer_provider: Trac
     # Default endpoints required for system
     if config.docs_enabled:
 
-        @myapp.get("/", status_code=200)
+        @myapp.get("/", status_code=200, include_in_schema=False)
         async def docs_redirect() -> RedirectResponse:
-            return RedirectResponse(url="/redoc")
+            return RedirectResponse(url="/app/redoc")
 
     # Middlewares
     # OTel instrumentation must be installed before any other middleware so the

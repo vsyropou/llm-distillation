@@ -106,10 +106,6 @@ def explain(requests: list[ModelRequest], pipeline: Pipeline) -> list[Explanatio
 
             importance += [FeatureImportance(name=swapped_name, score=rsp.scores[0])]
         feature_importances += [importance]
-    import pdb
-
-    pdb.set_trace()
-
     explanations = [
         Explanation(original=r, feature_importance=f)
         for r, f in zip(model_response.scores, feature_importances, strict=True)

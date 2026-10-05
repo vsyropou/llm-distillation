@@ -42,9 +42,9 @@ async def kafka_ready(producer: LazyProducer) -> CheckResult:
         return CheckResult(name="kafka", ok=False, detail=str(e))
 
 
-async def ollama_ready(base_url: str, model: str, timeout: float = 2.0) -> CheckResult:
+async def model_ready(base_url: str, model: str, timeout: float = 2.0) -> CheckResult:
     """
-    Check whether the Ollama server is reachable and the requested model is available.
+    Check whether the model server is reachable and the requested model is available.
 
     Uses the OpenAI-compatible GET {base_url}/models listing (the same server the
     serving pipeline's LLM client talks to) rather than a completion — generating
@@ -61,11 +61,11 @@ async def ollama_ready(base_url: str, model: str, timeout: float = 2.0) -> Check
             response.raise_for_status()
             available = {m.get("id") for m in response.json().get("data", [])}
     except Exception as e:
-        return CheckResult(name="ollama", ok=False, detail=str(e))
+        return CheckResult(name="model", ok=False, detail=str(e))
 
     if model not in available:
-        return CheckResult(name="ollama", ok=False, detail=f"model '{model}' not available")
-    return CheckResult(name="ollama", ok=True)
+        return CheckResult(name="model", ok=False, detail=f"model '{model}' not available")
+    return CheckResult(name="model", ok=True)
 
 
 def aggregate(*results: CheckResult) -> AggregateResponse:
