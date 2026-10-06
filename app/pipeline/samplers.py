@@ -63,6 +63,7 @@ class StratifiedSampler(Sampler, BaseModel):
 
     def sample(self, source: Iterable[Document]) -> Iterator[Document]:
         docs = list(source)
+
         rows = [{"_idx": i, "source": d.source, **(d.metadata or {})} for i, d in enumerate(docs)]
         df = pl.DataFrame(rows)
         stratify_by = [self.label_field, *self.stratify_fields]

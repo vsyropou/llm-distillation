@@ -66,11 +66,9 @@ class RetrievalTransformer(Transformer):
         client = build_search_client(self.search)
         response = client.llm_context(query, max_urls=self.top_k, max_tokens=self.max_tokens)
 
-        metadata = document.metadata.copy()
-
         evidence = self._format_evidence(response)
 
-        metadata["retrieval"] = {
+        retrieval = {
             "query": query,
             "evidence": evidence,
             "raw": response,
@@ -79,7 +77,7 @@ class RetrievalTransformer(Transformer):
         return [
             Document(
                 source=document.source,
-                metadata=metadata,
+                metadata={**document.metadata.copy(), "retrieval": retrieval},
                 messages=document.messages,
                 split=document.split,
             )

@@ -6,13 +6,9 @@ source:
     file_path: "./data/teacher-verdict.jsonl"
 
 adapter:
-  type: field
-  params:
-    field: statement
-    default_value: ""
+  type: document
 
 transformers:
-
   - type: verdict-prompt
     params:
       truthy:
@@ -23,6 +19,10 @@ transformers:
        - "false"
        - "barely-true"
        - "extremely-false"
+      teacher_field: teacher
+      teacher_label: label
+      teacher_sufficient: evidence_sufficient
+      teacher_confidence: confidence
       threshold: 0.8
 
 sampler:

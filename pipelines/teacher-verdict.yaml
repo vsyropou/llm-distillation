@@ -5,11 +5,9 @@ source:
   params:
     file_path: ./data/evidence-retrieval.jsonl
 
+
 adapter:
-  type: field
-  params:
-    field: source
-    default_value: ""
+  type: document
 
 transformers:
   - type: llm
@@ -23,9 +21,10 @@ transformers:
         api_key: |
           {{ teacher_api_key }}
         chat_completions_path: /api/v1/chat/completions
+      target: metadata
       model_role: teacher
       timeout: 1000
-      output_key: is_true
+      output_key: teacher
       response_format:
         type: json_schema
         json_schema:
