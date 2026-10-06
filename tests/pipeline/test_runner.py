@@ -167,9 +167,7 @@ class TestPipelineRunner:
         sampler.sample.side_effect = lambda docs: docs[::2]
 
         ## WHEN: run is executed with the sampler
-        result = PipelineRunner(
-            source=source, pipeline=pipeline, destination=destination, sampler=sampler
-        ).run()
+        result = PipelineRunner(source=source, pipeline=pipeline, destination=destination, sampler=sampler).run()
 
         ## THEN: the sampler saw the full processed stream, only sampled docs were ingested
         assert result == 3
