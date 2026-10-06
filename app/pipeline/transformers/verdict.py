@@ -11,7 +11,7 @@ USER_PROMPT = Student.user()
 SYSTEM_PROMPT = Student.system()
 
 
-class VerdictTransformer(Transformer):
+class TeacherVerdictTransformer(Transformer):
     """
     Filter teacher-disagreeing/low-confidence documents, then build chat-format tuning records.
 
@@ -20,7 +20,7 @@ class VerdictTransformer(Transformer):
     three message records (system/user/assistant) under document.messages.
     """
 
-    name: ClassVar[str] = "verdict-prompt"
+    name: ClassVar[str] = "teacher-verdict"
     description: ClassVar[str] = "Emits chat messages: system + user (metadata) + assistant (is_true verdict)."
 
     truthy: set[str] = Field(description="Labels mapping to true.")
@@ -84,6 +84,55 @@ class VerdictTransformer(Transformer):
         # Teacher and human disagreed
         if not isinstance(teacher_binary_label, bool) or teacher_binary_label != binary_human_label:
             return []
+
+        messages: list[dict[str, Any]] = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": self._render_user(document)},
+            {"role": "assistant", "content": self._build_assistant(binary_human_label)},
+        ]
+
+        return [Document(source=document.source, metadata=document.metadata, messages=messages)]
+
+
+class VerdictTransformer(Transformer):
+    """
+    Filter teacher-disagreeing/low-confidence documents, then build chat-format tuning records.
+
+    Drops docs where the human label is ambiguous, the teacher is insufficient, confidence
+    is below threshold, or teacher verdict disagrees with the human label. Kept docs get
+    three message records (system/user/assistant) under document.messages.
+    """
+
+    name: ClassVar[str] = "verdict"
+    description: ClassVar[str] = "Emits chat messages: system + user (metadata) + assistant (is_true verdict)."
+
+    truthy: set[str] = Field(description="Labels mapping to true.")
+    falsy: set[str] = Field(description="Labels mapping to false.")
+    label_field: str = Field("Label", description="Metadata field containing the human truth label.")
+
+    def _render_user(self, document: Document) -> str:
+        return jinja2.Template(USER_PROMPT).render(document)  # type: ignore[no-any-return]
+
+    def _binary(self, label: object) -> bool | None:
+        if label in self.truthy:
+            return True
+        if label in self.falsy:
+            return False
+        return None
+
+    def _build_assistant(self, human: bool) -> str:
+        return "true" if human else "false"
+
+    def transform(self, document: Document) -> list[Document]:
+        """
+        Aim at strengthening the signal, meaning: 'the tru false gap'.
+        Thus reject ambiguous examples from training.
+        """
+
+        meta = document.metadata
+
+        human_label = meta.get(self.label_field)
+        binary_human_label = self._binary(human_label)
 
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": SYSTEM_PROMPT},

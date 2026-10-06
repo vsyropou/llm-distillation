@@ -3,13 +3,13 @@ name: prepare-sft
 source:
   type: jsonl
   params:
-    file_path: "./data/teacher-verdict.jsonl"
+    file_path: ./data/data-preparation.jsonl
 
 adapter:
   type: document
 
 transformers:
-  - type: verdict-prompt
+  - type: verdict
     params:
       truthy:
         - "true"
@@ -19,11 +19,7 @@ transformers:
        - "false"
        - "barely-true"
        - "extremely-false"
-      teacher_field: teacher
-      teacher_label: label
-      teacher_sufficient: evidence_sufficient
-      teacher_confidence: confidence
-      threshold: 0.8
+
 
 sampler:
   type: stratified
