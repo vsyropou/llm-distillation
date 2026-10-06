@@ -40,15 +40,6 @@ transformers:
           default_value: "Undefined"
         - field: split
           default_value: "Undefined"
-  - type: bucketize
-    params:
-      field: speaker_affiliation
-      mapping:
-        republican: republican
-        democrat: democrat
-      other: other
-      null_bucket: Undefined
-  - type: deduplicate
 
 
 destination:

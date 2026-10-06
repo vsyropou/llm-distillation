@@ -24,8 +24,8 @@ class VerdictTransformer(Transformer):
     description: ClassVar[str] = "Emits chat messages: system + user (metadata) + assistant (is_true verdict)."
 
     label_field: str = Field(default="Label", description="Metadata field containing the human truth label.")
-    truth: set[str] = Field(description="Labels mapping to true.")
-    false: set[str] = Field(description="Labels mapping to false.")
+    truthy: set[str] = Field(description="Labels mapping to true.")
+    falsy: set[str] = Field(description="Labels mapping to false.")
     teacher: str = Field(default="label", description="Metadata field with the teacher verdict (bool).")
     threshold: float = Field(default=0.80, description="Minimum teacher confidence to accept.")
 
@@ -42,19 +42,27 @@ class VerdictTransformer(Transformer):
     def _build_assistant(self, human: bool) -> str:
         return "true" if human else "false"
 
-    def transform(self, document: Document) -> list[Document]:  # noqa: C901
+    def transform(self, document: Document) -> list[Document]:
+        """
+        Aim at strengthening the signal, meaning: 'the tru false gap'.
+        Thus reject ambiguous examples from training.
+        """
         human = self._binary(document.metadata.get(self.label_field))
+        # No human label
         if human is None:
             return []
 
+        # Search results could not base a fact checking judgment
         if not document.metadata.get(self.sufficient_field):
             return []
 
+        # Confidence on facts is low
         confidence = document.metadata.get(self.confidence_field)
         if not isinstance(confidence, (int, float)) or confidence < self.threshold:
             return []
 
-        teacher = document.metadata.get(self.teacher_field)
+        # Teacher and human disagreed
+        teacher = document.metadata.get(self.teacher)
         if not isinstance(teacher, bool) or teacher != human:
             return []
 

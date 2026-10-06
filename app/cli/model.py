@@ -19,6 +19,7 @@ class Models(StrEnum):
     QWEN_15B_INSTRUCT = "Qwen/Qwen2.5-1.5B-Instruct"
     QWEN_3B_INSTRUCT = "Qwen/Qwen2.5-3B-Instruct"
     QWEN3_17B = "Qwen/Qwen3-1.7B"
+    SMOLLM2_360M_INSTRUCT = "HuggingFaceTB/SmolLM2-360M-Instruct"
 
 
 app = typer.Typer(name="model", help="Model Operations")

@@ -1,9 +1,9 @@
 name: prepare-sft
 
 source:
-  type: csv
+  type: jsonl
   params:
-    file_path: ./data/data.csv
+    file_path: "./data/teacher-verdict.jsonl"
 
 adapter:
   type: field
@@ -12,58 +12,18 @@ adapter:
     default_value: ""
 
 transformers:
-  - type: drop_nulls
-    params:
-      fields: [Label]
-  - type: remove_unicode
-  - type: text_normalization
-  - type: split_metadata
-    params:
-      field: subjects
-      delimiter: "$"
-  - type: filter-metadata
-    params:
-      metadata:
-        - field: Label
-          default_value: "Undefined"
-        - field: subjects
-          default_value: "Undefined"
-        - field: speaker_name
-          default_value: "Undefined"
-        - field: speaker_job
-          default_value: "Undefined"
-        - field: speaker_state
-          default_value: "Undefined"
-        - field: speaker_affiliation
-          default_value: "Undefined"
-        - field: statement_context
-          default_value: "Undefined"
-  - type: bucketize
-    params:
-      field: speaker_affiliation
-      mapping:
-        republican: republican
-        democrat: democrat
-      other: other
-      null_bucket: Undefined
-  - type: filter
-    params:
-      field: Label
-      value: half-true
-      eq: false
-  - type: bucketize
-    params:
-      field: Label
-      mapping:
-        "true": "true"
-        "mostly-true": "true"
-        "barely-true": "false"
-        "false": "false"
-        "extremely-false": "false"
-      other: other
-      null_bucket: Undefined
-  - type: deduplicate
+
   - type: verdict-prompt
+    params:
+      truthy:
+        - "true"
+        - "mostly-true"
+        # - "half-true"
+      falsy:
+       - "false"
+       - "barely-true"
+       - "extremely-false"
+      threshold: 0.8
 
 sampler:
   type: stratified

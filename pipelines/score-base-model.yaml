@@ -31,16 +31,8 @@ transformers:
       target: metadata
       timeout: 300
       response_format:
-        type: json_schema
-        json_schema:
-          name: verdict_response
-          strict: true
-          schema:
-            type: boolean
-            description: Whether the statement is factually true.
-            required:
-              - is_true
-            additionalProperties: false
+        type: boolean
+        description: Whether the statement is factually true.
 
 destination:
   type: file

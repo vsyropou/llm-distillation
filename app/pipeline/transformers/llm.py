@@ -32,8 +32,8 @@ class LLMTransformer(Transformer):
     )
     top_p: float | None = Field(None, description="Nucleus sampling value.", ge=0.0, le=1.0)
     timeout: float | None = Field(None, description="Timeout for HTTP requests", gt=0.0)
-    logprobs: bool | None = Field(False, description="Return the next token logits")
-    top_logprobs: int | None = Field(10, description="Number of next token logits to return")
+    logprobs: bool | None = Field(None, description="Return the next token logits")
+    top_logprobs: int | None = Field(None, description="Number of next token logits to return")
 
     target: Literal["source", "metadata"] = Field(
         "source",
@@ -120,7 +120,6 @@ class LLMTransformer(Transformer):
                 model_params[par] = value
 
         model_output, logprobs = self._client.completion(messages, **model_params)
-
         result = model_output[0] if model_output else ""
 
         # Parse JSON response if response_format is specified
