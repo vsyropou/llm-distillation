@@ -1,4 +1,4 @@
-import os
+app/config.py import os
 import pathlib
 from typing import Literal
 
@@ -21,6 +21,13 @@ class OtelConfig(BaseSettings):
     sample_rate: float = 1.0
 
 
+class SearchConfig(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
+
+    provider: Literal["brave"] = "brave"
+    api_key: str | None = None
+
+
 class ModelConfig(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
 
@@ -30,6 +37,10 @@ class ModelConfig(BaseSettings):
 
     tuned_model: str | None = "/models/live/tuned/Qwen/Qwen2.5-0.5B-Instruct/adapter.gguf"
     tuned_base_url: str | None = "http://localhost:8081/v1"
+
+    teacher_model: str | None = "/models/live/base/Qwen/Qwen2.5-1.5B-Instruct/adapter.gguf"
+    teacher_base_url: str | None = "http://localhost:11434/v1"
+    teacher_api_key: str | None = "test_key"
 
 
 class AppConfig(BaseSettings):
@@ -83,6 +94,9 @@ class AppConfig(BaseSettings):
 
     # Model
     model: ModelConfig = ModelConfig()
+
+    # Search (Brave grounding)
+    search: SearchConfig = SearchConfig()
 
 
 class LocalConfig(AppConfig):

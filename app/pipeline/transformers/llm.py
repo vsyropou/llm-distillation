@@ -9,7 +9,7 @@ from app.llms.factory import build_client
 from app.llms.schemas import ChatCompletionMessage, LLMConfig
 from app.pipeline.transformers.base import Transformer
 from app.schemas import Document
-from app.templates import SYSTEM_PROMPT, USER_PROMPT
+from app.templates import Prompts
 
 
 class LLMTransformer(Transformer):
@@ -21,8 +21,9 @@ class LLMTransformer(Transformer):
     description: ClassVar[str] = "Uses an LLM to transform the document via a prompt."
 
     model: LLMConfig = Field(description="The model to use for the transformer.")
-    system_prompt: str | None = Field(SYSTEM_PROMPT, description="The system prompt template to use for the model.")
-    user_prompt_template: str = Field(USER_PROMPT, description="The user prompt template to use for the model.")
+    model_role: Prompts = Field(description="The model's role , [teacher, student].")
+    system_template: str | None = Field(None, description="The system prompt template to use for the model.")
+    user_template: str | None = Field(None, description="The user prompt template to use for the model.")
     response_format: dict[str, Any] | None = Field(
         None, description="Optional response format definition for responses."
     )
@@ -77,17 +78,22 @@ class LLMTransformer(Transformer):
     @model_validator(mode="after")
     def setup_and_validate(self) -> "LLMTransformer":
         """Validate and setup after model creation."""
-        # Handle backward compatibility: if output_key is provided but target is "source",
-        # automatically set target to "metadata"
 
-        # Build user prompt template and validate it
-        try:
-            # Test template rendering to catch syntax errors
-            env = Environment()
-            env.parse(self.user_prompt_template)
-            self._template = Template(self.user_prompt_template)
-        except TemplateError as e:
-            raise ValueError(f"Invalid Jinja2 template in user_prompt_template: {e}")
+        # Build prompt templates and validate them
+        prompts = Prompts[self.model_role].build()
+
+        for role in ["user", "system"]:
+            if getattr(self, f"{role}_template"):
+                continue
+            prompt = getattr(prompts, role)()
+
+            try:
+                # Test template rendering to catch syntax errors
+                env = Environment()
+                env.parse(prompt)
+                setattr(self, f"{role}_template", Template(prompt))
+            except TemplateError as e:
+                raise ValueError(f"Invalid Jinja2 template in prompt template: {e}")
 
         # Build LLM client
         self._client = build_client(self.model)
@@ -103,9 +109,9 @@ class LLMTransformer(Transformer):
 
         # Prepare chat completion
         messages = []
-        if self.system_prompt:
-            messages.append(ChatCompletionMessage(role="system", content=self.system_prompt))
-        messages.append(ChatCompletionMessage(role="user", content=self._template.render(document)))
+        if self.system_template:
+            messages.append(ChatCompletionMessage(role="system", content=self.system_template.render(document)))
+        messages.append(ChatCompletionMessage(role="user", content=self.user_template.render(document)))
 
         # Build model parameters, excluding None values
         model_params: dict[str, Any] = {}

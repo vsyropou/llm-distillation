@@ -3,7 +3,7 @@ from typing import Literal
 from jinja2 import Template, TemplateError
 from pydantic import BaseModel, Field, model_validator
 
-from app.config import ModelConfig
+from app.config import get_environment_config
 from app.schemas import CustomModel
 
 
@@ -30,7 +30,8 @@ class OpenAICompatibleConfig(CustomModel):
 
     @model_validator(mode="after")
     def render_templates(self) -> "OpenAICompatibleConfig":
-        context = ModelConfig().model_dump(exclude_none=True)
+        cnf = get_environment_config().model
+        context = cnf.model_dump(exclude_none=True)
         for field in ("model", "base_url", "api_key"):
             value = getattr(self, field)
             if isinstance(value, str) and "{{" in value:

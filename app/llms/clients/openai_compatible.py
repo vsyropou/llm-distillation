@@ -65,6 +65,7 @@ class OpenAICompatibleModel(BaseLLMModel):
                 completion_url = self._base_url
             else:
                 raise ValueError("Either completion_url or base_url must be provided")
+
             response = client.post(completion_url, json=payload, headers=self._headers)
 
             response.raise_for_status()

@@ -1,11 +1,3 @@
-"""
-Transformer that builds chat-format tuning records from documents.
-
-Reads statement from document.source, metadata fields from document.metadata, writes three
-message records (system/user/assistant) under document.metadata.messages. Companion to the
-factcheck fine-tuning pipeline.
-"""
-
 from typing import Any, ClassVar
 
 import jinja2
@@ -13,40 +5,62 @@ from pydantic import Field
 
 from app.pipeline.transformers.base import Transformer
 from app.schemas import Document
-from app.templates import SYSTEM_PROMPT, USER_PROMPT
+from app.templates import Student
 
-TRUTH = {"true", "mostly-true", "half-true"}
-FALSE = {"false", "barely-true", "extremely-false"}
+USER_PROMPT = Student.user
+SYSTEM_PROMPT = Student.system
 
 
-class VerdictPromptTransformer(Transformer):
-    """Builds a chat messages list from a document's metadata for fine-tuning fact-check verdicts."""
+class VerdictTransformer(Transformer):
+    """
+    Filter teacher-disagreeing/low-confidence documents, then build chat-format tuning records.
+
+    Drops docs where the human label is ambiguous, the teacher is insufficient, confidence
+    is below threshold, or teacher verdict disagrees with the human label. Kept docs get
+    three message records (system/user/assistant) under document.messages.
+    """
 
     name: ClassVar[str] = "verdict-prompt"
     description: ClassVar[str] = "Emits chat messages: system + user (metadata) + assistant (is_true verdict)."
 
-    label_field: str = Field(default="Label", description="Metadata field containing the truth label.")
+    label_field: str = Field(default="Label", description="Metadata field containing the human truth label.")
+    truth: set[str] = Field(description="Labels mapping to true.")
+    false: set[str] = Field(description="Labels mapping to false.")
+    teacher: str = Field(default="label", description="Metadata field with the teacher verdict (bool).")
+    threshold: float = Field(default=0.80, description="Minimum teacher confidence to accept.")
 
     def _render_user(self, document: Document) -> str:
         return jinja2.Template(USER_PROMPT).render(document)  # type: ignore[no-any-return]
 
-    def _build_assistant(self, document: Document) -> str:
-        label = document.metadata.get(self.label_field)
-        if not isinstance(label, str):
-            raise ValueError(f"Missing label on document: {label!r}")
-        if label in TRUTH:
-            verdict = "true"
-        elif label in FALSE:
-            verdict = "false"
-        else:
-            raise ValueError(f"Unknown label: {label!r}")
-        return verdict
+    def _binary(self, label: object) -> bool | None:
+        if label in self.truth:
+            return True
+        if label in self.false:
+            return False
+        return None
 
-    def transform(self, document: Document) -> list[Document]:
+    def _build_assistant(self, human: bool) -> str:
+        return "true" if human else "false"
+
+    def transform(self, document: Document) -> list[Document]:  # noqa: C901
+        human = self._binary(document.metadata.get(self.label_field))
+        if human is None:
+            return []
+
+        if not document.metadata.get(self.sufficient_field):
+            return []
+
+        confidence = document.metadata.get(self.confidence_field)
+        if not isinstance(confidence, (int, float)) or confidence < self.threshold:
+            return []
+
+        teacher = document.metadata.get(self.teacher_field)
+        if not isinstance(teacher, bool) or teacher != human:
+            return []
 
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": self._render_user(document)},
-            {"role": "assistant", "content": self._build_assistant(document)},
+            {"role": "assistant", "content": self._build_assistant(human)},
         ]
         return [Document(source=document.source, metadata=document.metadata, messages=messages)]
