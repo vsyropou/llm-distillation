@@ -156,3 +156,22 @@ class TestPipelineRunner:
         assert result == 25
         assert pipeline.process.call_count == 3
         assert [len(c[0][0]) for c in pipeline.process.call_args_list] == [10, 10, 5]
+
+    def test_run_with_sampler_buffers_then_ingests(self):
+        ## GIVEN: a source, a pipeline, and a sampler that keeps only even-indexed docs
+        source = MockSource(items=[{"id": i} for i in range(6)])
+        pipeline = MagicMock(spec=Pipeline)
+        pipeline.process.side_effect = lambda docs: [Document(source=d.source) for d in docs]
+        destination = MockDestination()
+        sampler = MagicMock()
+        sampler.sample.side_effect = lambda docs: docs[::2]
+
+        ## WHEN: run is executed with the sampler
+        result = PipelineRunner(
+            source=source, pipeline=pipeline, destination=destination, sampler=sampler
+        ).run()
+
+        ## THEN: the sampler saw the full processed stream, only sampled docs were ingested
+        assert result == 3
+        assert len(sampler.sample.call_args[0][0]) == 6
+        assert [d.source for d in destination.ingested_items] == [str({"id": i}) for i in (0, 2, 4)]
