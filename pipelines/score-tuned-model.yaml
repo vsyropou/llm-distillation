@@ -25,17 +25,9 @@ transformers:
           {{ tuned_base_url }} 
         api_key: |
           {{ api_key }}
+      model_role: student    
       output_key: is_true
-      logprobs: True
-      top_logprobs: 15
       target: metadata
+      logprobs: true
+      top_logprobs: 5
       timeout: 300
-      response_format:
-        type: boolean
-        description: Whether the statement is factually true.
-
-destination:
-  type: file
-  params:
-    filename: ./experiments/score-tuned-model.jsonl
-    as_json: true

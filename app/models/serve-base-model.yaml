@@ -33,14 +33,6 @@ transformers:
           default_value: "Undefined"
         - field: statement_context
           default_value: "Undefined"
-  - type: bucketize
-    params:
-      field: speaker_affiliation
-      mapping:
-        republican: republican
-        democrat: democrat
-      other: other
-      null_bucket: Undefined
   - type: llm
     params:
       model:
@@ -51,26 +43,9 @@ transformers:
           {{ base_url }} 
         api_key: |
           {{ api_key }}
+      model_role: student    
       output_key: is_true
       target: metadata
-      timeout: 300
       logprobs: true
-      top_logprobs: 15
-      response_format:
-        type: json_schema
-        json_schema:
-          name: verdict_response
-          strict: true
-          schema:
-            type: boolean
-            description: Whether the statement is factually true.
-            required:
-              - is_true
-            additionalProperties: false
-
-
-destination:
-  type: file
-  params:
-    filename: "-"  # Change to "-" for stdout
-    as_json: false
+      top_logprobs: 5
+      timeout: 300
