@@ -1,7 +1,10 @@
 import json
 from pathlib import Path
 
-ROOT = Path("/Users/vsyropou/Documents/appl/ass/satalia/app/experiments/Qwen/Qwen2.5-1.5B-Instruct")
+ROOT = Path(
+    # "/Users/vsyropou/Documents/appl/ass/satalia/app/experiments/Qwen/Qwen2.5-1.5B-Instruct"
+    "/Users/vsyropou/Documents/appl/ass/satalia/app/experiments/Qwen/Qwen2.5-0.5B-Instruct"
+)
 
 
 def evaluate(verdicts: list[bool], labels: list[int]):
@@ -17,7 +20,7 @@ def evaluate(verdicts: list[bool], labels: list[int]):
 
 
 vmap = {
-    "half-true": True,
+    "half-true": None,
     "extremely-false": False,
     "mostly-true": True,
     "true": True,
@@ -26,10 +29,14 @@ vmap = {
 }
 
 # confusion
-
 for p in [
-    "2026-10-05 19:01:02.706272+00:00/score-base-model.jsonl",
-    "2026-10-05 19:06:48.407462+00:00/score-tuned-model.jsonl",
+    # "2026-10-05 21:38:25.779481+00:00/score-base-model.jsonl",
+    # "2026-10-05 21:46:26.050830+00:00/score-tuned-model.jsonl",
+    "2026-10-07 12:40:19.933831+00:00/score-base-model.jsonl",
+    "2026-10-07 12:40:19.933831+00:00/score-tuned-model.jsonl",
+    #   "2026-10-05 20:23:05.686108+00:00/score-base-model.jsonl",
+    #   "2026-10-05 20:27:51.080921+00:00/score-tuned-model.jsonl",
+    #  "2026-10-07T20:05:05/score-base-model.json",
 ]:
     file = open(ROOT / p)
     print()
@@ -37,7 +44,7 @@ for p in [
 
     data = [json.loads(y) for y in file.readlines()]
 
-    verdicts = [d["metadata"]["is_true"] for d in data]
+    verdicts = [d["metadata"]["is_true"] == "true" for d in data]
     labels = [vmap[d["metadata"]["Label"]] for d in data]
 
     print(evaluate(verdicts=verdicts, labels=labels))

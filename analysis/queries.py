@@ -50,6 +50,7 @@ def _view_sql(path: Path) -> str:
 
 
 def _con() -> duckdb.DuckDBPyConnection:
+    """Fresh DuckDB connection with `data` view pointing at the current _SOURCE."""
     con = duckdb.connect()
     con.execute(f"CREATE OR REPLACE VIEW data AS {_view_sql(_SOURCE)}")
     return con

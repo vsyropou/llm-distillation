@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 
 
 def _col(df, name: str) -> list:
+    """Return column `name` as a python list (duck-typed: pandas .tolist, polars .to_list)."""
     col = df[name]
     # pandas has .tolist(), polars has .to_list() — duck-type it
     return col.tolist() if hasattr(col, "tolist") else col.to_list()

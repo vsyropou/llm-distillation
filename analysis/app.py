@@ -1,12 +1,11 @@
 """Streamlit entry point for the labeled-statement analysis."""
 
 import json
+import re
 import sys
 from pathlib import Path
 
 import duckdb
-import matplotlib.pyplot as plt
-import numpy as np
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,159 +15,44 @@ if str(ROOT) not in sys.path:
 from analysis import charts, queries  # noqa: E402
 from analysis.charts import _col  # noqa: E402
 
-TRUE = ["true", "correct", "yes", "positive", "1"]
-FALSE = ["false", "incorrect", "no", "negative", "0"]
-TRUTH_LABELS = {"true", "mostly-true", "half-true"}
-FALSE_LABELS = {"false", "barely-true", "extremely-false"}
+EXPERIMENTS_DIR = ROOT / "experiments"
+TS_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?$")
 
 
-def confidence(logprobs, pos: int = 0):
-    """Return the decision odds and softmax from the first verdict token."""
-    odds = float(np.exp(logprobs[pos]["logprob"]))
-    is_true = logprobs[pos]["token"].lower().strip() in TRUE
-    truthy = np.mean([t["logprob"] for t in logprobs[pos]["top_logprobs"] if t["token"].lower().strip() in TRUE])
-    falsy = np.mean([t["logprob"] for t in logprobs[pos]["top_logprobs"] if t["token"].lower().strip() in FALSE])
-
-    if is_true:
-        numerator = np.exp(truthy)
-    else:
-        numerator = np.exp(falsy)
-    denominator = np.exp(truthy) + np.exp(falsy)
-    softmax = float(numerator / denominator if denominator > 0 else 0.0)
-
-    return {"odds": odds, "softmax": softmax}
-
-
-SCORED_MODELS = {
-    "base": "data/score-base-model.jsonl",
-    "tuned": "data/score-tuned-model.jsonl",
-}
-
-
-def _normalize_logprobs(logprobs):
-    if not logprobs:
-        return []
-    first = logprobs[0]
-    if isinstance(first, list):
-        return first
-    return logprobs
-
-
-def _label_to_binary(label):
-    if label in TRUTH_LABELS:
-        return 1
-    if label in FALSE_LABELS:
-        return 0
-    raise ValueError(f"Unsupported label: {label!r}")
-
-
-def _score_row(row):
-    metadata = row.get("metadata") or {}
-    label = metadata.get("Label")
-    if label is None:
-        return None
-    y_true = _label_to_binary(label)
-    y_pred = int(bool(metadata.get("is_true")))
-    prob_block = _normalize_logprobs(metadata.get("logprobs") or [])
-    if prob_block:
-        conf = confidence(prob_block, pos=0)
-        odds = float(conf["odds"])
-        softmax = float(conf["softmax"])
-    else:
-        odds = 1.0
-        softmax = 0.5
-    return {
-        "label": label,
-        "y_true": y_true,
-        "y_pred": y_pred,
-        "odds": odds,
-        "softmax": softmax,
-        "decision": int(bool(metadata.get("is_true"))),
-    }
-
-
-def _load_scored_rows(path):
+def _experiment_rows():
+    """Score runs under experiments/<vendor>/<model>/<ts>/ as one row per (run, kind)."""
     rows = []
-    with Path(path).open() as f:
-        for line in f:
-            if not line.strip():
-                continue
-            payload = json.loads(line)
-            scored = _score_row(payload)
-            if scored is not None:
-                rows.append(scored)
-    return rows
-
-
-def _classification_summary(rows):
-    tp = sum(1 for row in rows if row["y_pred"] == 1 and row["y_true"] == 1)
-    fp = sum(1 for row in rows if row["y_pred"] == 1 and row["y_true"] == 0)
-    tn = sum(1 for row in rows if row["y_pred"] == 0 and row["y_true"] == 0)
-    fn = sum(1 for row in rows if row["y_pred"] == 0 and row["y_true"] == 1)
-    precision = tp / (tp + fp) if tp + fp else 0.0
-    recall = tp / (tp + fn) if tp + fn else 0.0
-    accuracy = (tp + tn) / len(rows) if rows else 0.0
-    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
-    return {
-        "tp": tp,
-        "fp": fp,
-        "tn": tn,
-        "fn": fn,
-        "accuracy": accuracy,
-        "precision": precision,
-        "recall": recall,
-        "f1": f1,
-    }
-
-
-def _robust_threshold_curve(rows, score_key: str = "odds"):
-    scores = np.asarray([float(r[score_key]) for r in rows], dtype=float)
-    labels = np.asarray([int(r["y_true"]) for r in rows], dtype=int)
-
-    thresholds = np.unique(np.concatenate(([0.0], scores, [1.0 + 1e-12])))
-    curve = []
-    for threshold in thresholds:
-        preds = (scores >= threshold).astype(int)
-        tp = int(np.sum((preds == 1) & (labels == 1)))
-        fp = int(np.sum((preds == 1) & (labels == 0)))
-        tn = int(np.sum((preds == 0) & (labels == 0)))
-        fn = int(np.sum((preds == 0) & (labels == 1)))
-        tpr = tp / (tp + fn) if tp + fn else 0.0
-        fpr = fp / (fp + tn) if fp + tn else 0.0
-        curve.append((float(threshold), float(tpr), float(fpr)))
-    return curve
-
-
-def _learning_curve(path: str):
-    with Path(path).open() as f:
-        metric_rows = json.load(f)
-    epochs = []
-    train = []
-    eval_loss = []
-    for item in metric_rows:
-        epoch = item.get("epoch")
-        if epoch is None:
+    for vendor_dir in EXPERIMENTS_DIR.glob("*"):
+        if not vendor_dir.is_dir():
             continue
-        epochs.append(float(epoch))
-        if "train_loss" in item:
-            train.append(float(item["train_loss"]))
-        if "eval_loss" in item:
-            eval_loss.append(float(item["eval_loss"]))
-    return epochs, train, eval_loss
-
-
-def _format_metric_table(rows):
-    summary = _classification_summary(rows)
-    return [
-        ("Accuracy", summary["accuracy"]),
-        ("Precision", summary["precision"]),
-        ("Recall", summary["recall"]),
-        ("F1", summary["f1"]),
-        ("TP", summary["tp"]),
-        ("FP", summary["fp"]),
-        ("TN", summary["tn"]),
-        ("FN", summary["fn"]),
-    ]
+        for model_dir in vendor_dir.glob("*"):
+            if not model_dir.is_dir():
+                continue
+            for run_dir in model_dir.glob("*"):
+                if not run_dir.is_dir() or not TS_PATTERN.match(run_dir.name):
+                    continue
+                for kind in ("base", "tuned"):
+                    meta_file = run_dir / f"score-{kind}-model-meta.json"
+                    if not meta_file.exists():
+                        continue
+                    meta = json.loads(meta_file.read_text())
+                    slug = meta.get("slug", f"{vendor_dir.name}/{model_dir.name}")
+                    model = slug.split("/")[-1]
+                    run_at = run_dir.name.split(".")[0]
+                    rows.append(
+                        {
+                            "model": model,
+                            "kind": kind,
+                            "run_at": run_at,
+                            "accuracy": round(meta["accuracy"], 4) if meta.get("accuracy") is not None else None,
+                            "precision": round(meta["precision"], 4) if meta.get("precision") is not None else None,
+                            "recall": round(meta["recall"], 4) if meta.get("recall") is not None else None,
+                            "f1_score": round(meta["f1_score"], 4) if meta.get("f1_score") is not None else None,
+                            "half_true": meta.get("half-true"),
+                        }
+                    )
+    rows.sort(key=lambda r: (r["model"], r["kind"], str(r["half_true"])))
+    return rows
 
 
 DATA_DIR = Path("data")
@@ -252,89 +136,9 @@ with c1:
         )
     )
 
-st.header("Model comparison: base vs tuned")
-model_rows = {name: _load_scored_rows(path) for name, path in SCORED_MODELS.items()}
-model_metrics = {name: _classification_summary(rows) for name, rows in model_rows.items()}
-comparison = []
-for name, metrics in model_metrics.items():
-    comparison.append(
-        {
-            "model": name,
-            "accuracy": metrics["accuracy"],
-            "precision": metrics["precision"],
-            "recall": metrics["recall"],
-            "f1": metrics["f1"],
-            "tp": metrics["tp"],
-            "fp": metrics["fp"],
-            "tn": metrics["tn"],
-            "fn": metrics["fn"],
-        }
-    )
-
-for metric in ["accuracy", "precision", "recall", "f1"]:
-    cols = st.columns(len(model_rows))
-    for i, name in enumerate(model_rows):
-        with cols[i]:
-            st.metric(f"{name.title()} {metric}", round(model_metrics[name][metric], 4))
-
-st.subheader("Confusion matrix")
-for name, rows in model_rows.items():
-    summary = _classification_summary(rows)
-    with st.expander(f"{name.title()} confusion matrix", expanded=False):
-        st.write(
-            {
-                "true_positive": summary["tp"],
-                "false_positive": summary["fp"],
-                "true_negative": summary["tn"],
-                "false_negative": summary["fn"],
-            }
-        )
-
-st.dataframe(comparison, use_container_width=True)
-
-st.subheader("Probability calibration and decision score")
-for name, rows in model_rows.items():
-    odds = [float(row["odds"]) for row in rows]
-    softmax = [float(row["softmax"]) for row in rows]
-    mean_odds = float(np.mean(odds))
-    mean_softmax = float(np.mean(softmax))
-    st.caption(f"{name.title()} mean odds = {mean_odds:.4f}; mean softmax = {mean_softmax:.4f}")
-
-st.caption("Learning curves for tuning")
-learning_path = Path("models/factcheck/metrics.json")
-if learning_path.exists():
-    epochs, train_loss, eval_loss = _learning_curve(str(learning_path))
-    fig, ax = plt.subplots(figsize=(6.5, 3.0))
-    if train_loss:
-        ax.plot(epochs[: len(train_loss)], train_loss, marker="o", linewidth=1.6, label="train loss")
-    if eval_loss:
-        ax.plot(epochs[: len(eval_loss)], eval_loss, marker="s", linewidth=1.6, label="eval loss")
-    ax.set_xlabel("epoch", fontsize=8)
-    ax.set_ylabel("loss", fontsize=8)
-    ax.tick_params(labelsize=7)
-    ax.set_title("Tuning learning curve", fontsize=6.5)
-    ax.legend(fontsize=6)
-    ax.grid(alpha=0.25)
-    fig.tight_layout()
-    st.pyplot(fig)
+st.header("Experiment runs")
+rows = _experiment_rows()
+if rows:
+    st.dataframe(rows, width="stretch")
 else:
-    st.warning("No tuning metrics file found at models/factcheck/metrics.json")
-
-st.caption("ROC curve")
-roc_fig, roc_ax = plt.subplots(figsize=(4.8, 4.8))
-for name, rows in model_rows.items():
-    curve = _robust_threshold_curve(rows, score_key="odds")
-    fprs = [pt[2] for pt in curve]
-    tprs = [pt[1] for pt in curve]
-    roc_ax.plot(fprs, tprs, label=name.title(), linewidth=1.8)
-    best = min(curve, key=lambda point: abs(point[0] - 0.5))
-    roc_ax.scatter(best[2], best[1], s=20, label=f"{name.title()} @ threshold {best[0]:.2f}")
-roc_ax.plot([0, 1], [0, 1], linestyle="--", color="black", alpha=0.6, label="chance")
-roc_ax.set_xlabel("False positive rate", fontsize=8)
-roc_ax.set_ylabel("True positive rate", fontsize=8)
-roc_ax.tick_params(labelsize=7)
-roc_ax.set_title("ROC curve from odds threshold sweep", fontsize=6.5)
-roc_ax.legend(fontsize=6)
-roc_ax.grid(alpha=0.25)
-roc_fig.tight_layout()
-st.pyplot(roc_fig)
+    st.caption("No scored runs found under experiments/")
