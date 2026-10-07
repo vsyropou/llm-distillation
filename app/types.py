@@ -22,7 +22,7 @@ QUANTIZED_LABELS = MappingProxyType(
     {
         Labels.TRUE: True,
         Labels.MOSTLY_TRUE: True,
-        Labels.HALF_TRUE: None,  # ambiguous — decide: True or False?
+        Labels.HALF_TRUE: None,  # ambiguous — leave this up for experimentation
         Labels.BARELY_TRUE: False,
         Labels.FALSE: False,
         Labels.EXTREMELY_FALSE: False,

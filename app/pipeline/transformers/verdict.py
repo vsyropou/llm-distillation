@@ -6,6 +6,7 @@ from pydantic import Field
 from app.pipeline.transformers.base import Transformer
 from app.schemas import Document
 from app.templates import Student
+from app.types import QUANTIZED_LABELS
 
 USER_PROMPT = Student.user()
 SYSTEM_PROMPT = Student.system()
@@ -109,21 +110,11 @@ class VerdictTransformer(Transformer):
     name: ClassVar[str] = "verdict"
     description: ClassVar[str] = "Emits chat messages: system + user (metadata) + assistant (is_true verdict)."
 
-    truthy: set[str] = Field(description="Labels mapping to true.")
-    falsy: set[str] = Field(description="Labels mapping to false.")
     label_field: str = Field("Label", description="Metadata field containing the human truth label.")
 
     def _render_user(self, document: Document) -> str:
         """Render the student user prompt template with the document."""
         return jinja2.Template(USER_PROMPT).render(document)  # type: ignore[no-any-return]
-
-    def _binary(self, label: object) -> bool | None:
-        """Map a raw label to True/False, or None when it falls outside both sets."""
-        if label in self.truthy:
-            return True
-        if label in self.falsy:
-            return False
-        return None
 
     def _build_assistant(self, human: bool | None) -> str:
         """Emit the assistant verdict string 'true' or 'false'."""
@@ -137,13 +128,20 @@ class VerdictTransformer(Transformer):
 
         meta = document.metadata
 
-        human_label = meta.get(self.label_field)
-        binary_human_label = self._binary(human_label)
+        label = meta.get(self.label_field)
+
+        try:
+            quantized_label = QUANTIZED_LABELS[label]
+        except KeyError as e:
+            raise ValueError(f"Cannot quantize label '{label}' according to mapping: {QUANTIZED_LABELS}") from e
+
+        if quantized_label is None:
+            return []
 
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": self._render_user(document)},
-            {"role": "assistant", "content": self._build_assistant(binary_human_label)},
+            {"role": "assistant", "content": self._build_assistant(quantized_label)},
         ]
 
         return [Document(source=document.source, metadata=document.metadata, messages=messages)]
