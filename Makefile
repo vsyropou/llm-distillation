@@ -163,6 +163,13 @@ start-develop: ## to start app and dependencies in a containerized development e
 	$(AT)$(DOCKER) compose -f ${DOCKER_COMPOSE_FILE} up --build --remove-orphans || ${FAIL}
 	$(AT)$(OK) Started app in docker compose
 
+.PHONY: stop
+stop: ## to stop containerized environment
+	$(AT)$(INFO) Stopping ${CYAN}${APP_NAME}${CNone}...
+	$(AT)$(DOCKER) compose -f ${DOCKER_COMPOSE_FILE} down --remove-orphans|| ${FAIL}
+	$(AT)$(OK) Stopped app in docker compose
+
+
 .PHONY: model-download
 model-download: ## fetch base models
 	$(AT)$(INFO) fetching base models...
@@ -186,8 +193,8 @@ model-stage: ## stage MODEL=<base> (e.g. Qwen/Qwen2.5-0.5B-Instruct) into models
 	$(DOCKER) compose -f ${DOCKER_COMPOSE_DEPS_FILE} up -d --wait $$SERVICES || ${FAIL}
 	$(AT)$(OK) staged ${MODEL} and restarted llama services
 
-.PHONY: stop
-stop: ## to stop containerized environment
-	$(AT)$(INFO) Stopping ${CYAN}${APP_NAME}${CNone}...
-	$(AT)$(DOCKER) compose -f ${DOCKER_COMPOSE_FILE} down --remove-orphans|| ${FAIL}
-	$(AT)$(OK) Stopped app in docker compose
+# extract files for distilation
+.PHONY: data-extract
+data-extract:
+	tar -xzf data/teacher-verdict.jsonl.tar.json -C data/teacher-verdict.jsonl
+	tar -xzf data/evidence-retrieval.jsonl.tar.gz -C data/evidence-retrieval.jsonl

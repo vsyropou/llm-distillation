@@ -44,6 +44,8 @@ rm -rf "${MODELS_DIR}/live/base"
 mkdir -p "${MODELS_DIR}/live/base"
 # hardlink, not copy: GGUF files are big & immutable; linking is atomic and instant
 ln -f "${BASE_SRC}" "${MODELS_DIR}/live/base/adapter.gguf"
+# MODEL marker so compose --alias / consumers can see which base is staged
+printf '%s\n' "${BASE}" > "${MODELS_DIR}/live/base/MODEL"
 echo "Staged base: ${MODELS_DIR}/base/${BASE}"
 
 # ---------- stage tuned (optional; missing sources are soft-fail unless caller asked explicitly)
@@ -62,7 +64,9 @@ if [ -n "${TUNED}" ] || [ -d "${MODELS_DIR}/tuned" ]; then
         rm -rf "${MODELS_DIR}/live/tuned"
         mkdir -p "${MODELS_DIR}/live/tuned"
         ln -f "${SRC}/adapter.gguf" "${MODELS_DIR}/live/tuned/adapter.gguf"
-        echo "Staged tuned: ${SRC}"
+        # marker is just vendor/slug; timestamp stripped per user request
+        printf '%s\n' "${SRC#"${MODELS_DIR}/tuned/"}" | cut -d/ -f1,2 > "${MODELS_DIR}/live/tuned/MODEL"
+        echo "Staged tuned: $(cut -d/ -f1,2 <<< "${SRC#"${MODELS_DIR}/tuned/"}")"
         TUNED_OK=true
     fi
 fi
