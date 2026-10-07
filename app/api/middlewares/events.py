@@ -53,17 +53,20 @@ class LazyProducer:
     """
 
     def __init__(self, *args, **kwargs) -> None:  # type: ignore[no-untyped-def]
+        """Store producer args/kwargs; the AIOKafkaProducer itself is created later by init_producer."""
         self._producer: AIOKafkaProducer = None
         self.args = args
         self.kwargs = kwargs
 
     def get(self) -> AIOKafkaProducer:
+        """Return the initialized producer; raises ValueError if init_producer hasn't run."""
         if not self._producer:
             raise ValueError("Producer hasn't been initialized")
 
         return self._producer
 
     async def init_producer(self) -> None:
+        """Create and start the AIOKafkaProducer if bootstrap_servers is configured; otherwise no-op."""
         if self.kwargs.get("bootstrap_servers"):
             self._producer = AIOKafkaProducer(*self.args, **self.kwargs)
             await self._producer.start()
@@ -71,6 +74,7 @@ class LazyProducer:
             logger.info("No bootstrap servers configured, skipping Kafka producer initialization")
 
     async def stop(self) -> None:
+        """Stop the producer if initialized; no-op otherwise."""
         if not self._producer:
             return
 
@@ -137,6 +141,7 @@ class KafkaMiddleware(BaseHTTPMiddleware):
         self.max_retries = max_retries
 
     async def send_with_retry(self, topic: str, value: dict[str, Any]) -> None:
+        """Send value to the Kafka topic with tenacity retries; logs and gives up after max_retries."""
         if not self.producer or not self.producer.get():
             logger.warning("No Kafka producer has been initialized")
             return
@@ -152,6 +157,7 @@ class KafkaMiddleware(BaseHTTPMiddleware):
             logger.error(f'Failed to send message to Kafka topic "{topic}": {e}')
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        """Audit matching requests/responses to Kafka; paths not matching include_paths pass through unaudited."""
         # Skip middleware if no included paths
         if not any(path.fullmatch(request.url.path) for path in self.compiled_include_path_regexes):
             return await call_next(request)

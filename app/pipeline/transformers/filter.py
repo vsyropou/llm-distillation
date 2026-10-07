@@ -20,6 +20,7 @@ class FilterTransformer(Transformer):
     eq: bool = Field(False, description="If 'True' drops records where 'field'='value'")
 
     def transform(self, document: Document) -> list[Document]:
+        """Resolve Document attribute first, then metadata key, then keep or drop by equality rule."""
         # Resolve field: top-level Document attr wins, then metadata dict. Lets one transformer
         # look at `split`, `source`, or any metadata key without ordering tricks.
         resolved = getattr(document, self.field, document.metadata.get(self.field))

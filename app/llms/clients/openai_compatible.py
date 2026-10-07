@@ -8,6 +8,8 @@ from app.llms.schemas import ChatCompletionMessage
 
 
 class OpenAICompatibleModel(BaseLLMModel):
+    """HTTP client for OpenAI-compatible chat-completion endpoints (e.g. llama.cpp server)."""
+
     def __init__(
         self,
         api_key: str,
@@ -18,6 +20,7 @@ class OpenAICompatibleModel(BaseLLMModel):
         chat_completions_path: str | None = "/v1/chat/completions",
         completion_url: str | None = None,
     ):
+        """Set endpoints, headers, and timeout; at least one of base_url/completion_url is required."""
         self._api_key = api_key
         self._base_url = base_url.rstrip("/") if base_url else None
         self._chat_completions_path = chat_completions_path

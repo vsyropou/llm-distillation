@@ -40,6 +40,7 @@ class NoopAdapter(Adapter):
     description: ClassVar[str] = "Converts the input to a document without metadata"
 
     def adapt(self, item: DataItem) -> Document:
+        """Wrap the item stringified as the document source, no metadata."""
         return Document(source=str(item))
 
 
@@ -49,6 +50,7 @@ class DocumentPassthroughAdapter(Adapter):
     name: ClassVar[str] = "document"
 
     def adapt(self, item: DataItem) -> Document:
+        """Rebuild a Document from a dict with a 'source' key; raises if missing."""
         if not isinstance(item, dict) or "source" not in item:
             raise ValueError("Input must be a dict with a 'source' key")
         return Document(
@@ -79,6 +81,7 @@ class FieldExtractorDocumentAdapter(Adapter):
     )
 
     def adapt(self, item: DataItem) -> Document:
+        """Extract self.field as the document source, keeping the whole dict as metadata."""
         # If it's a dict with the right keys, convert it
         if not isinstance(item, dict):
             raise ValueError("Input is not a dict")

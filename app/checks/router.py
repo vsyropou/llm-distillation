@@ -20,10 +20,12 @@ def build_router(producer: LazyProducer, model_config: ModelConfig | None = None
 
     @router.get("/healthz", status_code=200, response_model=HealthResponse)
     async def health_check() -> HealthResponse:
+        """Liveness probe: return the app version."""
         return HealthResponse(api_version=__version__)
 
     @router.get("/readyz", response_model=AggregateResponse)
     async def readiness_check(response: Response) -> AggregateResponse:
+        """Readiness probe: aggregate kafka and model checks; 200 if all ok else 503."""
         result = checks.aggregate(
             await checks.kafka_ready(producer),
             await checks.model_ready(

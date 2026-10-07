@@ -14,6 +14,7 @@ async def predict(
     requests: list[ModelRequest],
     predict_fn: Annotated[Callable[[list[ModelRequest]], ModelResponse], Depends(get_predict_base)],
 ) -> ModelResponse:
+    """Score statements with the base model pipeline."""
     try:
         return predict_fn(requests)
     except Exception:
@@ -25,6 +26,7 @@ async def explain(
     requests: list[ModelRequest],
     explain_fn: Annotated[Callable[[list[ModelRequest]], list[Explanation]], Depends(get_explain_base)],
 ) -> list[Explanation]:
+    """Return feature-swap explanations for the base model."""
     try:
         return explain_fn(requests)
     except Exception:
@@ -39,6 +41,7 @@ async def predict_tuned(
     requests: list[ModelRequest],
     predict_fn: Annotated[Callable[[list[ModelRequest]], ModelResponse], Depends(get_predict_tuned)],
 ) -> ModelResponse:
+    """Score statements with the tuned model pipeline."""
     try:
         return predict_fn(requests)
     except Exception:
@@ -50,6 +53,7 @@ async def explain_tuned(
     requests: list[ModelRequest],
     explain_fn: Annotated[Callable[[list[ModelRequest]], list[Explanation]], Depends(get_explain_tuned)],
 ) -> list[Explanation]:
+    """Return feature-swap explanations for the tuned model."""
     try:
         return explain_fn(requests)
     except Exception:

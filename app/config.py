@@ -8,12 +8,16 @@ PWD = pathlib.Path(__file__).parent
 
 
 class SentryConfig(BaseSettings):
+    """Grouped Sentry settings (DSN and profiling options)."""
+
     dsn: str | None = None
     profile_session_sample_rate: float | None = None
     profile_lifecycle: Literal["manual", "trace"] = "manual"
 
 
 class OtelConfig(BaseSettings):
+    """OpenTelemetry tracing settings."""
+
     model_config = SettingsConfigDict(extra="ignore")
 
     enabled: bool = True
@@ -22,6 +26,8 @@ class OtelConfig(BaseSettings):
 
 
 class SearchConfig(BaseSettings):
+    """Search provider settings (e.g. Brave) used for grounding retrieval."""
+
     model_config = SettingsConfigDict(extra="ignore")
 
     provider: Literal["brave"] = "brave"
@@ -29,6 +35,8 @@ class SearchConfig(BaseSettings):
 
 
 class ModelConfig(BaseSettings):
+    """Paths/endpoints for the base, tuned, and teacher LLMs."""
+
     model_config = SettingsConfigDict(extra="ignore")
 
     model: str | None = "/models/live/base/Qwen/Qwen2.5-0.5B-Instruct/adapter.gguf"
@@ -44,6 +52,8 @@ class ModelConfig(BaseSettings):
 
 
 class AppConfig(BaseSettings):
+    """Root application settings; nested sections loaded from env/`.env`."""
+
     model_config = SettingsConfigDict(
         env_file=PWD / ".." / ".env",
         env_ignore_empty=True,
@@ -100,11 +110,15 @@ class AppConfig(BaseSettings):
 
 
 class LocalConfig(AppConfig):
+    """Local/test configuration (debug on, docs enabled)."""
+
     debug: bool = True
     docs_enabled: bool = True
 
 
 class DevConfig(AppConfig):
+    """Development configuration (debug, docs, prod-style logging, Kafka SASL)."""
+
     debug: bool = True
     docs_enabled: bool = True
     log_config: Literal["logging.json", "logging.prod.json"] = "logging.prod.json"
@@ -112,6 +126,8 @@ class DevConfig(AppConfig):
 
 
 class ProdConfig(AppConfig):
+    """Production configuration (minimal logging format, Kafka SASL)."""
+
     debug: bool = False
     log_config: Literal["logging.json", "logging.prod.json"] = "logging.prod.json"
     docs_enabled: bool = False
@@ -127,5 +143,6 @@ CONFIGS = {
 
 
 def get_environment_config(environment: str | None = None) -> AppConfig:
+    """Pick the config object for `environment` (or the `ENVIRONMENT` env var, default local)."""
     _env = environment if environment else os.environ.get("ENVIRONMENT", "local")
     return CONFIGS[_env]

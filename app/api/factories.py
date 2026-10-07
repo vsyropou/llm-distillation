@@ -21,10 +21,12 @@ logger = getLogger(__name__)
 
 
 def app_factory(config: AppConfig, producer: LazyProducer, tracer_provider: TracerProvider | None = None) -> FastAPI:
+    """Build the FastAPI app: routers, middlewares (OTel, Kafka, Prometheus, correlation-id), and exception handler."""
     logger.info("Starting FastAPI setup")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:  # noqa: ARG001
+        """Start the Kafka producer on boot; stop it and shut down the tracer on shutdown."""
         # kafka audit log producer
         await producer.init_producer()
 
@@ -75,6 +77,7 @@ def app_factory(config: AppConfig, producer: LazyProducer, tracer_provider: Trac
 
         @myapp.get("/", status_code=200, include_in_schema=False)
         async def docs_redirect() -> RedirectResponse:
+            """Redirect / to the redoc page."""
             return RedirectResponse(url="/app/redoc")
 
     # Middlewares
@@ -108,6 +111,7 @@ def app_factory(config: AppConfig, producer: LazyProducer, tracer_provider: Trac
     # Custom exception handlers
     @myapp.exception_handler(Exception)
     async def generic_exception_handler(request: Request, err: Exception) -> JSONResponse:
+        """Return a 500 JSONResponse with the error message and API version."""
         base_error_message = f"Error processing the {request.method} to {request.url}: {err}"
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

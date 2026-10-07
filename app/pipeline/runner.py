@@ -33,6 +33,7 @@ class PipelineRunner:
         sampler: Sampler | None = None,
         batch_wait: float = 0.0,
     ) -> None:
+        """Wire pipeline components; defaults adapter to NoopAdapter when omitted."""
         self.source = source
         self.pipeline = pipeline
         self.destination = destination

@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 def datetime_to_gmt_str(dt: datetime) -> str:
+    """Format as ISO timestamp in GMT; naive datetimes are assumed UTC."""
     if not dt.tzinfo:
         dt = dt.replace(tzinfo=ZoneInfo("UTC"))
 
@@ -18,6 +19,8 @@ def datetime_to_gmt_str(dt: datetime) -> str:
 
 
 class CustomModel(BaseModel):
+    """Base model with GMT datetime encoding and a serializable_dict helper."""
+
     model_config = ConfigDict(
         json_encoders={datetime: datetime_to_gmt_str},
         populate_by_name=True,
@@ -31,11 +34,15 @@ class CustomModel(BaseModel):
 
 
 class MetadataField(CustomModel):
+    """A metadata field name with its default value (for filter-metadata transformer)."""
+
     field: str
     default_value: Any
 
 
 class Document(CustomModel):
+    """A source text with arbitrary metadata, optional chat messages, and a split tag."""
+
     source: str = Field(description="The original document.")
     metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata to attach to the data.")
     messages: list[dict[str, Any]] | None = Field(default=None, description="Chat-format messages for tuning.")
@@ -56,6 +63,8 @@ class Features(CustomModel):
 
 
 class ModelRequest(CustomModel):
+    """A statement plus its features; if every request carries a label, metrics are computed."""
+
     statement: str = Field(description="The statement to be classified.")
     features: Features = Field(description="The data point (features).")
     label: int | None = Field(
@@ -66,6 +75,8 @@ class ModelRequest(CustomModel):
 
 
 class Score(CustomModel):
+    """Verdict and confidence values extracted from the first verdict token's logprobs."""
+
     # Verdict fields written by the `llm` transformer.
     is_true: bool | None = Field(default=None, description="Whether the statement is factually true.")
     odds: float | None = Field(default=None, description="The exp of the verdict token, from 0.0 to 1.0.")
@@ -75,6 +86,8 @@ class Score(CustomModel):
 
 
 class Metrics(CustomModel):
+    """Evaluation metrics computed when labels accompany every request."""
+
     accuracy: float = Field(description="The overall accuracy of the evaluation.")
     precision: float = Field(description="The precision of the evaluation.")
     recall: float = Field(description="The recall of the evaluation.")
@@ -82,16 +95,22 @@ class Metrics(CustomModel):
 
 
 class ModelResponse(CustomModel):
+    """Scores for each request, plus optional evaluation metrics and metadata."""
+
     scores: list[Score] = Field(description="The actual model responses")
     metrics: Metrics | None = Field(None, description="Optional evaluation metrics if labels were provided.")
     meta: dict[str, Any] | None = Field(None, description="Response metadata")
 
 
 class FeatureImportance(CustomModel):
+    """Score obtained when a single feature is swapped out, per feature name."""
+
     name: str = Field(description="The name of the impacting features")
     score: Score = Field(description="The score of the impacting feature")
 
 
 class Explanation(CustomModel):
+    """Original score alongside the feature-swap importance scores for one request."""
+
     original: Score = Field(description="The original model score")
     feature_importance: list[FeatureImportance] = Field(description="The list of feature importances")

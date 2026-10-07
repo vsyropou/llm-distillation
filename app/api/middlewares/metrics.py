@@ -42,12 +42,16 @@ REQUESTS_IN_PROGRESS = Gauge(
 
 
 class PrometheusMiddleware(BaseHTTPMiddleware):
+    """Record request/response/latency/exception/in-progress metrics, labeled by route template to bound cardinality."""
+
     def __init__(self, app: ASGIApp, app_name: str = "fastapi-app") -> None:
+        """Store app_name label and bump the fastapi_app_info gauge."""
         super().__init__(app)
         self.app_name = app_name
         INFO.labels(app_name=self.app_name).inc()
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        """Collect metrics per request; unhandled (unmatched) paths are passed through unmeasured."""
         method = request.method
         path, is_handled_path = self.get_path(request)
 
@@ -91,17 +95,13 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
 
     @staticmethod
     def get_path(request: Request) -> tuple[str, bool]:
-        # FastAPI's include_router() registers an '_IncludedRouter' object in
-        # app.routes alongside regular Route / APIRoute entries. That wrapper
-        # supports matches() (returning FULL for nested paths) but has no
-        # 'path' attribute; its original_router holds the un-prefixed inner
-        # routes while include_context holds the prefix used at registration.
-        # To resolve the right template we introspect those inner routes under
-        # a synthetic scope with the prefix stripped. We match the longest
-        # template so nested prefixes (e.g. /api/v1 + /user/{path_param}/
-        # recommend) resolve to the full route template instead of the raw
-        # request URL (which would create one label series per id / user id,
-        # exploding Prometheus cardinality).
+        """Resolve the longest matching route template; return raw path with matched=False when nothing matches.
+
+        FastAPI's include_router() registers an '_IncludedRouter' wrapper alongside regular routes; it supports
+        matches() but has no 'path' attribute, so we introspect its original_router (inner routes) under a
+        prefix-stripped scope. Longest-match keeps nested prefixes resolving to the full template instead of
+        raw URLs, which would explode cardinality (one label series per path id).
+        """
         scope = request.scope
         template, matched = PrometheusMiddleware._path_from_routes(scope)
         if matched:
@@ -110,6 +110,7 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
 
     @staticmethod
     def _path_from_routes(scope: Scope) -> tuple[str, bool]:
+        """Match scope against routes (including _IncludedRouter inner routes) and return the longest template."""
         candidates: list[tuple[int, str]] = []
         for route in scope["app"].routes:
             match, _ = route.matches(scope)
@@ -139,4 +140,5 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
 
 
 def metrics(request: Request) -> Response:  # noqa: ARG001
+    """Serve the Prometheus registry in openmetrics exposition format."""
     return Response(generate_latest(REGISTRY), headers={"Content-Type": CONTENT_TYPE_LATEST})  # type: ignore

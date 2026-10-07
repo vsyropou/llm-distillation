@@ -55,6 +55,7 @@ class StratifiedSampler(Sampler, BaseModel):
     seed: int = Field(default=42, description="Random seed for reproducibility.")
 
     def model_post_init(self, __context) -> None:  # type: ignore[no-untyped-def]
+        """Validate splits sum to 1.0 and number of splits is 2 or 3."""
         total = sum(self.splits.values())
         if abs(total - 1.0) > 1e-6:
             raise ValueError(f"splits must sum to 1.0, got {total}")
@@ -62,6 +63,7 @@ class StratifiedSampler(Sampler, BaseModel):
             raise ValueError("splits must have 2 or 3 entries")
 
     def sample(self, source: Iterable[Document]) -> Iterator[Document]:
+        """Split documents stratified by label (+ extra fields) and tag each with its split name."""
         docs = list(source)
 
         rows = [{"_idx": i, "source": d.source, **(d.metadata or {})} for i, d in enumerate(docs)]

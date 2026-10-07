@@ -9,11 +9,13 @@ class BraveClient(SearchClient):
     """Client for the Brave Search grounding API."""
 
     def __init__(self, api_key: str, url: str, timeout: int = 30):
+        """Store credentials, endpoint and timeout for the Brave client."""
         self._api_key = api_key
         self._url = url
         self._timeout = timeout
 
     def llm_context(self, query: str, max_urls: int = 3, max_tokens: int = 2000, **kwargs: Any) -> dict[str, Any]:
+        """Call the Brave grounding endpoint and return its JSON payload."""
         params = {
             "q": query,
             "maximum_number_of_urls": max_urls,

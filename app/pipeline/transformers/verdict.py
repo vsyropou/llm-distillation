@@ -36,9 +36,11 @@ class TeacherVerdictTransformer(Transformer):
     threshold: float = Field(0.80, description="Minimum teacher confidence to accept.")
 
     def _render_user(self, document: Document) -> str:
+        """Render the student user prompt template with the document."""
         return jinja2.Template(USER_PROMPT).render(document)  # type: ignore[no-any-return]
 
     def _binary(self, label: object) -> bool | None:
+        """Map a raw label to True/False, or None when it falls outside both sets."""
         if label in self.truthy:
             return True
         if label in self.falsy:
@@ -46,6 +48,7 @@ class TeacherVerdictTransformer(Transformer):
         return None
 
     def _build_assistant(self, human: bool) -> str:
+        """Emit the assistant verdict string 'true' or 'false'."""
         return "true" if human else "false"
 
     def transform(self, document: Document) -> list[Document]:
@@ -111,9 +114,11 @@ class VerdictTransformer(Transformer):
     label_field: str = Field("Label", description="Metadata field containing the human truth label.")
 
     def _render_user(self, document: Document) -> str:
+        """Render the student user prompt template with the document."""
         return jinja2.Template(USER_PROMPT).render(document)  # type: ignore[no-any-return]
 
     def _binary(self, label: object) -> bool | None:
+        """Map a raw label to True/False, or None when it falls outside both sets."""
         if label in self.truthy:
             return True
         if label in self.falsy:
@@ -121,6 +126,7 @@ class VerdictTransformer(Transformer):
         return None
 
     def _build_assistant(self, human: bool | None) -> str:
+        """Emit the assistant verdict string 'true' or 'false'."""
         return "true" if human else "false"
 
     def transform(self, document: Document) -> list[Document]:

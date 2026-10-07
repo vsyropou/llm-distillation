@@ -8,10 +8,14 @@ from app.schemas import CustomModel
 
 
 class EnvVar(BaseModel):
+    """Marker for a config value to be read from the named environment variable."""
+
     envvar: str = Field(description="The name of the environment variable to use")
 
 
 class OpenAICompatibleConfig(CustomModel):
+    """Config for an OpenAI-compatible chat endpoint (llama.cpp server)."""
+
     provider: Literal["openai-compatible"] = "openai-compatible"
     model: str = Field(description="The name of the model")
     api_key: str | EnvVar | None = Field(None, description="The API key to use on each request.")
@@ -30,6 +34,7 @@ class OpenAICompatibleConfig(CustomModel):
 
     @model_validator(mode="after")
     def render_templates(self) -> "OpenAICompatibleConfig":
+        """Jinja-render `{{ ... }}` placeholders in model/base_url/api_key against ModelConfig."""
         cnf = get_environment_config().model
         context = cnf.model_dump(exclude_none=True)
         for field in ("model", "base_url", "api_key"):
@@ -47,5 +52,7 @@ LLMConfig = OpenAICompatibleConfig
 
 
 class ChatCompletionMessage(CustomModel):
+    """A single message in a chat completion request (role + text content)."""
+
     role: Literal["user", "system", "assistant", "developer", "function", "tool"]
     content: str = Field(description="The message's content")  # TODO: add support for other types of content

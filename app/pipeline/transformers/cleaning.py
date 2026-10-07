@@ -13,9 +13,7 @@ from app.schemas import Document, MetadataField
 
 
 class RemoveUnicodeTransformer(Transformer):
-    """
-    Transformer that removes or normalizes Unicode characters.
-    """
+    """Transformer that removes or normalizes Unicode characters."""
 
     name: ClassVar[str] = "remove_unicode"
     description: ClassVar[str] = "Normalizes or removes Unicode characters from text"
@@ -142,10 +140,12 @@ class DeduplicateTransformer(Transformer):
     speaker_field: str = Field(default="speaker_name", description="Metadata field identifying the speaker.")
 
     def __init__(self, **data) -> None:  # type: ignore[no-untyped-def]
+        """Initialize the empty (source, speaker) seen-set."""
         super().__init__(**data)
         self._seen: set[tuple[str, str]] = set()
 
     def transform(self, document: Document) -> list[Document]:
+        """Return [] once a (source, speaker) pair has been seen, else pass the document through."""
         key = (document.source, str(document.metadata.get(self.speaker_field, "")))
         if key in self._seen:
             return []
@@ -170,6 +170,7 @@ class BucketizeTransformer(Transformer):
     null_bucket: str = Field(default="none", description="Bucket for missing/empty values.")
 
     def transform(self, document: Document) -> list[Document]:
+        """Bucketize the configured metadata field, writing null_bucket for empty/missing values."""
         metadata = document.metadata.copy()
         value = metadata.get(self.field)
         if not isinstance(value, str) or not value.strip():

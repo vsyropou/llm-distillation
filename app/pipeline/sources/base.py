@@ -19,4 +19,6 @@ class Source(ABC, BaseModel, Iterable[DataItem]):
     description: ClassVar[str] = ""  # Optional description
 
     class Config:
+        """Reject unknown fields (extra = forbid)."""
+
         extra = "forbid"

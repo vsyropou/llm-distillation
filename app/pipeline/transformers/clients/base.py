@@ -10,12 +10,15 @@ from app.schemas import CustomModel
 
 
 class SearchClientConfig(CustomModel):
+    """Pydantic config for a search provider; api_key/url may embed Jinja templates resolved from environment config."""
+
     provider: Literal["brave"] = "brave"
     api_key: str | EnvVar | None = Field(None, description="Search API key.")
     url: str = Field("https://api.search.brave.com/res/v1/llm/context", description="Brave grounding endpoint.")
 
     @model_validator(mode="after")
     def render_templates(self) -> "SearchClientConfig":
+        """Jinja-render api_key/url using the environment search config as context."""
         cnf = get_environment_config().search
         context = cnf.model_dump(exclude_none=True)
 
@@ -35,5 +38,5 @@ class SearchClient(metaclass=ABCMeta):
 
     @abstractmethod
     def llm_context(self, query: str, max_urls: int, max_tokens: int, **kwargs: Any) -> dict[str, Any]:
-        """Grounding lookup. Returns raw JSON response."""
+        """Grounding lookup; returns the raw JSON response."""
         pass

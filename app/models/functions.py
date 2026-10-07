@@ -45,6 +45,7 @@ def confidence(logprobs: list[dict[str, Any]], pos: int = 0) -> dict[str, float]
 
 
 def score(requests: list[ModelRequest], pipeline: Pipeline) -> list[Score]:
+    """Run requests through the pipeline and build scores from verdict-token logprobs."""
     # TODO: enable batching / pagination as a parameter
 
     docs = [Document(source=req.statement, metadata=req.features.model_dump()) for req in requests]
@@ -79,6 +80,7 @@ def predict(requests: list[ModelRequest], pipeline: Pipeline) -> ModelResponse:
 
 
 def _swap(features: Features, swap_value: str = "unknown") -> Generator[tuple[str, Features]]:
+    """Yield each non-empty feature replaced with swap_value, for feature-swap explanation."""
 
     for name, value in features:
         if value is None or value.lower().strip() == "":
@@ -90,6 +92,7 @@ def _swap(features: Features, swap_value: str = "unknown") -> Generator[tuple[st
 
 
 def explain(requests: list[ModelRequest], pipeline: Pipeline) -> list[Explanation]:
+    """Compute per-request scores plus feature-swap importances against the pipeline."""
 
     model_response = predict(requests=requests, pipeline=pipeline)
 

@@ -32,6 +32,7 @@ class FileDestination(Destination[Any]):
     _written: set[str] = PrivateAttr(default_factory=set)
 
     def __init__(self, **kwargs: Any) -> None:
+        """Create parent dirs and preload already-written lines when skip_existing is set."""
         super().__init__(**kwargs)
         if self.filename != "-":
             path = Path(self.filename)
@@ -40,12 +41,14 @@ class FileDestination(Destination[Any]):
                 self._written = {line for line in path.read_text(encoding="utf-8").splitlines() if line}
 
     def _as_json(self, item: P) -> str:
+        """Serialize a BaseModel via model_dump_json, anything else via json.dumps."""
         if isinstance(item, BaseModel):
             return item.model_dump_json()
 
         return json.dumps(item)
 
     def ingest(self, item: P) -> None:
+        """Append the item to the file (or stdout for '-'), skipping duplicates."""
         item_str = self._as_json(item) if self.as_json else str(item)
         if item_str in self._written:
             return

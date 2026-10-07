@@ -15,6 +15,8 @@ from app.pipeline.runner import PipelineRunner
 
 
 class Models(StrEnum):
+    """Known Hugging Face model ids available for tuning and scoring."""
+
     QWEN_05B_INSTRUCT = "Qwen/Qwen2.5-0.5B-Instruct"
     QWEN_15B_INSTRUCT = "Qwen/Qwen2.5-1.5B-Instruct"
     QWEN_3B_INSTRUCT = "Qwen/Qwen2.5-3B-Instruct"

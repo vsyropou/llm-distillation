@@ -14,6 +14,7 @@ _bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_config() -> AppConfig:
+    """Resolve the AppConfig for the current ENVIRONMENT."""
     return get_environment_config()
 
 
@@ -21,6 +22,7 @@ async def require_bearer(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
     cfg: AppConfig = Depends(get_config),
 ) -> None:
+    """Validate the bearer token against cfg.api_token (no-op when unset); raises 401 otherwise."""
     if cfg.api_token is None:
         return  # auth disabled
     if credentials is None:

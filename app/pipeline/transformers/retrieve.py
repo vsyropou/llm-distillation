@@ -29,10 +29,12 @@ class RetrievalTransformer(Transformer):
     )
 
     def _blocked(self, url: str) -> bool:
+        """Return True when the URL host equals or sits under any blocked domain."""
         domain = urlparse(url).netloc.lower()
         return any(domain == blocked or domain.endswith(f".{blocked}") for blocked in self.blocked_domains)
 
     def _format_evidence(self, response: dict[str, Any]) -> str:
+        """Build indexed Source blocks from un-blocked grounding results."""
         results = [r for r in response.get("grounding", {}).get("generic", []) if not self._blocked(r.get("url", ""))]
 
         blocks = []
@@ -52,6 +54,7 @@ class RetrievalTransformer(Transformer):
         return "\n\n".join(blocks)
 
     def transform(self, document: Document) -> list[Document]:
+        """Build a query from speaker/source/context, fetch grounding, and attach retrieval metadata."""
         query = " ".join(
             filter(
                 None,

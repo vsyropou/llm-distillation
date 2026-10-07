@@ -24,7 +24,11 @@ from app.pipeline.transformers.base import Transformer
 
 
 class BasePipelineConfig(BaseModel):
+    """Base for pipeline config models; forbids extra keys."""
+
     class Config:
+        """Reject unknown fields (extra = forbid)."""
+
         extra = "forbid"
 
 
@@ -70,6 +74,8 @@ class PipelineConfig(BasePipelineConfig):
     """Configuration for a complete pipeline."""
 
     class Config:
+        """Reject unknown fields (extra = forbid)."""
+
         extra = "forbid"
 
     name: str = Field(..., description="The name of the pipeline.")

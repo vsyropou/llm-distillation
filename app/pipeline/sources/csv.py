@@ -22,5 +22,6 @@ class CSVSource(Source):
     encoding: str = Field(default="utf-8", description="File encoding to use when reading")
 
     def __iter__(self) -> DataItem:
+        """Yield CSV rows as dicts keyed by header names."""
         with Path(self.file_path).open(encoding=self.encoding) as fp:
             yield from csv.DictReader(fp)

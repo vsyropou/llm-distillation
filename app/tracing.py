@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 
 
 def _sampler(config: AppConfig) -> Sampler:
+    """Pick the OTel sampler from config: off, always-on, or parent-based ratio."""
     if not config.otel.enabled:
         return ALWAYS_OFF
     if config.otel.sample_rate >= 1.0:
