@@ -37,8 +37,9 @@ DOCKER_OPTS             += --rm -u $$(id -u):$$(id -g) --platform "linux/amd64"
 
 
 ## Docker Build Variables
-# Python/uv base image
-DOCKER_IMAGE_PYTHON     += "astral/uv:0.12.19-python3.13-trixie-slim@sha256:aba5f865793af9275ceaa06d30935dfc6db8b81969c9fb099b0ebca6396b189e"
+# Python/uv build-time and runtime images
+DOCKER_IMAGE_UV      += "astral/uv:0.12.19-python3.13-trixie-slim@sha256:aba5f865793af9275ceaa06d30935dfc6db8b81969c9fb099b0ebca6396b189e"
+DOCKER_IMAGE_PYTHON  += "python:3.13-slim-trixie@sha256:bf44cdfcb76cd3b41e879bc058fc37ec5872002ccfde7fcb765e218cde0cd79c"
 DOCKER_IMAGE_DOCKERLINT += "hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d"
 
 ## Python Variables
@@ -123,6 +124,7 @@ docker-build: ## to build the docker image
 	@$(INFO) Performing Docker build ${APP_NAME}:${APP_VERSION}
 	$(AT)$(DOCKER) build \
 	--build-arg PYTHON_IMAGE=${DOCKER_IMAGE_PYTHON} \
+	--build-arg UV_IMAGE=${DOCKER_IMAGE_UV} \
 	--build-arg APP_NAME=${APP_NAME} \
 	-f ${DOCKER_FILE} . \
 	-t ${APP_NAME}:${APP_VERSION} \
