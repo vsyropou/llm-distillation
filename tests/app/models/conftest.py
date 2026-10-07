@@ -13,6 +13,7 @@ from app.models.dependencies import get_explain_base, get_explain_tuned, get_pre
 from app.pipeline.base import Pipeline
 from app.pipeline.transformers.base import Transformer
 from app.schemas import Document, Features, ModelRequest
+from app.types import Labels
 
 
 class _VerdictTransformer(Transformer):
@@ -51,8 +52,8 @@ def make_verdict() -> Callable[..., dict[str, Any]]:
 
 
 @pytest.fixture
-def make_request() -> Callable[[int | None], ModelRequest]:
-    def _make(label: int | None = None) -> ModelRequest:
+def make_request() -> Callable[[Labels | None], ModelRequest]:
+    def _make(label: Labels | None = None) -> ModelRequest:
         features = Features(speaker_name="Jane Doe", speaker_job="Senator", speaker_state="CA")
         return ModelRequest(statement="The sky is blue.", features=features, label=label)
 

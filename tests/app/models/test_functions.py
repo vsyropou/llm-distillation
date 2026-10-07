@@ -4,13 +4,14 @@ import pytest
 
 from app.models.functions import confidence, evaluate, explain, predict, score
 from app.schemas import FeatureImportance, Features, Metrics, ModelRequest
+from app.types import Labels
 
 
 class TestEvaluate:
     def test_all_correct(self) -> None:
         ## GIVEN: verdicts matching every label
         verdicts = [True, False, True]
-        labels = [1, 0, 1]
+        labels = [True, False, True]
 
         ## WHEN: evaluate is called
         metrics = evaluate(verdicts, labels)
@@ -21,7 +22,7 @@ class TestEvaluate:
     def test_mixed_outcomes(self) -> None:
         ## GIVEN: 1 TP, 1 FP, 1 FN across 4 verdicts
         verdicts = [True, True, False, False]
-        labels = [1, 0, 1, 0]
+        labels = [True, False, True, False]
 
         ## WHEN: evaluate is called
         metrics = evaluate(verdicts, labels)
@@ -35,7 +36,7 @@ class TestEvaluate:
     def test_no_positive_predictions(self) -> None:
         ## GIVEN: the model never predicts true, and there are true labels
         verdicts = [False, False]
-        labels = [1, 1]
+        labels = [True, True]
 
         ## WHEN: evaluate is called
         metrics = evaluate(verdicts, labels)
@@ -49,7 +50,7 @@ class TestEvaluate:
     def test_no_true_labels(self) -> None:
         ## GIVEN: all labels are false and the model always predicts true
         verdicts = [True, True]
-        labels = [0, 0]
+        labels = [False, False]
 
         ## WHEN: evaluate is called
         metrics = evaluate(verdicts, labels)
@@ -146,7 +147,7 @@ class TestPredict:
 
     def test_all_labels_returns_metrics(self, make_request: Any, make_pipeline: Any, make_verdict: Any) -> None:
         ## GIVEN: every request carries a label
-        requests = [make_request(label=1), make_request(label=0)]
+        requests = [make_request(label=Labels.TRUE), make_request(label=Labels.FALSE)]
         pipeline = make_pipeline([make_verdict("true"), make_verdict("false")])
 
         ## WHEN: predict is called
@@ -158,7 +159,7 @@ class TestPredict:
 
     def test_partial_labels_flag_error_in_meta(self, make_request: Any, make_pipeline: Any, make_verdict: Any) -> None:
         ## GIVEN: only some requests carry a label
-        requests = [make_request(label=1), make_request(label=None)]
+        requests = [make_request(label=Labels.TRUE), make_request(label=None)]
         pipeline = make_pipeline([make_verdict("true"), make_verdict("false")])
 
         ## WHEN: predict is called
@@ -185,7 +186,7 @@ class TestExplain:
         ## THEN: one explanation per request with one importance per non-empty feature
         assert len(explanations) == 1
         explanation = explanations[0]
-        assert explanation.original.is_true is True
+        assert explanation.original.scores[0].is_true is True
         assert [fi.name for fi in explanation.feature_importance] == ["speaker_name"]
 
     def test_feature_importance_scores_come_from_swapped_predictions(

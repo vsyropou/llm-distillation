@@ -20,6 +20,6 @@ async def test_unknown_server_error_returns_500(error_client: AsyncClient, path:
     ## WHEN: endpoint is hit and the pipeline raises
     response = await error_client.post(path, json=body)
 
-    ## THEN: 500 with generic detail is returned
+    ## THEN: 500 with the original error message
     assert response.status_code == 500
-    assert response.json()["detail"] == "Unknown server error"
+    assert response.json()["detail"] == "boom"

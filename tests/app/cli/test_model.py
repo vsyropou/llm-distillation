@@ -41,7 +41,7 @@ class TestTune:
         params.write_text("lora_config: {}")
 
         ## WHEN: invoking the tune command
-        with patch("app.cli.model.t.run_tuning", side_effect=ValueError("boom")):
+        with patch("app.models.tune.run_tuning", side_effect=ValueError("boom")):
             result = runner.invoke(
                 app,
                 ["model", "tune", "Qwen/Qwen2.5-0.5B-Instruct", "--data", str(data), "--params", str(params)],
@@ -53,18 +53,6 @@ class TestTune:
 
 
 class TestScore:
-    def test_missing_model_option_raises(self, tmp_path):
-        ## GIVEN: a spec file
-        spec = tmp_path / "spec.yaml"
-        spec.write_text("")
-
-        ## WHEN: invoking without --model
-        result = runner.invoke(app, ["model", "score", str(spec)])
-
-        ## THEN: typer rejects with a usage error
-        assert result.exit_code == 2
-        assert "--model" in result.output
-
     def test_missing_spec_raises(self):
         ## WHEN: invoking without a spec argument
         result = runner.invoke(app, ["model", "score"])
@@ -74,13 +62,13 @@ class TestScore:
         assert "Missing argument" in result.output
 
     def test_value_error_is_caught_and_printed(self, tmp_path):
-        ## GIVEN: a spec file and a factory that raises ValueError
+        ## GIVEN: a spec file and a loader that raises ValueError
         spec = tmp_path / "spec.yaml"
-        spec.write_text("")
+        spec.write_text("name: x")
 
         ## WHEN: invoking the score command
-        with patch("app.cli.model.create_pipeline_from_config", side_effect=ValueError("boom")):
-            result = runner.invoke(app, ["model", "score", str(spec), "--model", "Qwen/Qwen2.5-0.5B-Instruct"])
+        with patch("app.cli.model.load_pipeline_config", side_effect=ValueError("boom")):
+            result = runner.invoke(app, ["model", "score", str(spec)])
 
         ## THEN: the error is caught and printed, exit 0
         assert result.exit_code == 0
