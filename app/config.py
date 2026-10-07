@@ -46,9 +46,27 @@ class ModelConfig(BaseSettings):
     tuned_model: str | None = "/models/live/tuned/Qwen/Qwen2.5-0.5B-Instruct/adapter.gguf"
     tuned_base_url: str | None = "http://localhost:8081/v1"
 
-    teacher_model: str | None = "/models/live/base/Qwen/Qwen2.5-0.5B-Instruct/adapter.gguf"
+    teacher_model: str | None = "/models/live/base/Qwen/Qwen2.5-1.5B-Instruct/adapter.gguf"
     teacher_base_url: str | None = "http://localhost:11434/v1"
     teacher_api_key: str | None = "test_key"
+
+
+class KafkaConfig(BaseSettings):
+    """Kafka audit-log topics, SASL connection, and producer settings."""
+
+    model_config = SettingsConfigDict(extra="ignore")
+
+    sasl_enabled: bool = False
+    sasl_username: str | None = "user"
+    sasl_password: str | None = "password"
+    brokers: str = "localhost:9092"
+    ca_cert: str | None = None
+    topic_requests: str = "domain.subdomain.app.requests"
+    topic_responses: str = "domain.subdomain.app.responses"
+    include_request_body: bool = True
+    include_response_body: bool = True
+    max_retries: int = 2
+    retry_delay: float = 0.1
 
 
 class AppConfig(BaseSettings):
@@ -77,24 +95,7 @@ class AppConfig(BaseSettings):
     audit_log_enabled: bool = True
 
     # Security
-    api_token: str | None = None
-
-    # Kafka config
-    topic_requests: str = "domain.subdomain.app.requests"
-    topic_responses: str = "domain.subdomain.app.responses"
-
-    # Connection settings
-    kafka_sasl_enabled: bool = False
-    kafka_sasl_username: str | None = None
-    kafka_sasl_password: str | None = None
-    kafka_brokers: str = ""
-    kafka_ca_cert: str | None = None
-
-    # Producer settings
-    include_request_body: bool = True
-    include_response_body: bool = True
-    kafka_max_retries: int = 2
-    kafka_retry_delay: float = 0.1
+    api_token: str | None = "api-key"
 
     # Sentry
     sentry: SentryConfig = SentryConfig()
@@ -107,6 +108,11 @@ class AppConfig(BaseSettings):
 
     # Search (Brave grounding)
     search: SearchConfig = SearchConfig()
+
+    # Kafka
+    kafka: KafkaConfig = KafkaConfig()
+
+    # Audit log (kept in AppConfig; KafkaConfig.kafka holds connection + producers)
 
 
 class LocalConfig(AppConfig):
@@ -122,7 +128,7 @@ class LiveConfig(AppConfig):
     debug: bool = False
     log_config: Literal["logging.json", "logging.prod.json"] = "logging.prod.json"
     docs_enabled: bool = False
-    kafka_sasl_enabled: bool = True
+    kafka: KafkaConfig = KafkaConfig(sasl_enabled=True)
 
 
 CONFIGS = {

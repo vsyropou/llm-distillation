@@ -39,15 +39,15 @@ sasl_config = (
     {
         "security_protocol": "SASL_SSL",
         "sasl_mechanism": "SCRAM-SHA-256",
-        "sasl_plain_username": config.kafka_sasl_username,
-        "sasl_plain_password": config.kafka_sasl_password,
-        "ssl_context": create_ssl_context(cadata=config.kafka_ca_cert),
+        "sasl_plain_username": config.kafka.sasl_username,
+        "sasl_plain_password": config.kafka.sasl_password,
+        "ssl_context": create_ssl_context(cadata=config.kafka.ca_cert),
     }
-    if config.kafka_sasl_enabled
+    if config.kafka.sasl_enabled
     else {}
 )
 
-producer = LazyProducer(bootstrap_servers=config.kafka_brokers, api_version="2.8", **sasl_config)
+producer = LazyProducer(bootstrap_servers=config.kafka.brokers, api_version="2.8", **sasl_config)
 
 tracer_provider = initialize_tracing(config, __version__)
 

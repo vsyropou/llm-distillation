@@ -8,7 +8,6 @@ import yaml
 from httpx import HTTPError
 from rich.console import Console
 
-from app.models import tune as t
 from app.pipeline.config import create_pipeline_from_config
 from app.pipeline.destinations import FileDestination
 from app.pipeline.runner import PipelineRunner
@@ -57,6 +56,10 @@ def tune(
     ] = Path("hyperparameters/base.yaml"),
 ) -> None:
     """Fine tune a base_model on jsonl_path data, using tuning params."""
+
+    # Lazy import: keeps torch/transformers/peft/trl out of the serving image's
+    # import path. Only resolved when the `tune` command actually runs.
+    from app.models import tune as t
 
     try:
         # read hyperparameters

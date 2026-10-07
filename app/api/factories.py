@@ -92,13 +92,13 @@ def app_factory(config: AppConfig, producer: LazyProducer, tracer_provider: Trac
         myapp.add_middleware(
             KafkaMiddleware,
             producer=producer,
-            request_topic=config.topic_requests,
-            response_topic=config.topic_responses,
-            include_request_body=config.include_request_body,
-            include_response_body=config.include_response_body,
+            request_topic=config.kafka.topic_requests,
+            response_topic=config.kafka.topic_responses,
+            include_request_body=config.kafka.include_request_body,
+            include_response_body=config.kafka.include_response_body,
             include_paths=[r"/api/.*"],
-            max_retries=config.kafka_max_retries,
-            retry_delay=config.kafka_retry_delay,
+            max_retries=config.kafka.max_retries,
+            retry_delay=config.kafka.retry_delay,
         )
     else:
         logger.warning("Kafka Audit logging is disabled")
