@@ -1,3 +1,5 @@
+import json
+import logging
 from collections.abc import Generator
 from pathlib import Path
 from typing import Any
@@ -6,27 +8,55 @@ import numpy as np
 
 from app.pipeline.base import Pipeline
 from app.schemas import Document, Explanation, FeatureImportance, Features, Metrics, ModelRequest, ModelResponse, Score
+from app.types import QUANTIZED_LABELS, Labels
 
 PWD = Path(__file__).parent
 
-TRUE = ["true", "correct", "yes", "positive", "1"]
-FALSE = ["false", "incorrect", "no", "negative", "0"]
+log = logging.getLogger(__file__)
 
 
-def evaluate(verdicts: list[bool | None], labels: list[int]) -> Metrics:
+def _quantize_labels(labels: list[Labels]) -> list[bool]:
+
+    return [QUANTIZED_LABELS[lb] is True for lb in labels]
+
+
+def evaluate(verdicts: list[bool], labels: list[bool]) -> Metrics:
     """Score verdicts against labels (1 = true, 0 = false)."""
-    tp = sum(1 for v, y in zip(verdicts, labels, strict=True) if v and y == 1)
-    fp = sum(1 for v, y in zip(verdicts, labels, strict=True) if v and y == 0)
-    fn = sum(1 for v, y in zip(verdicts, labels, strict=True) if not v and y == 1)
+
+    tp = sum(1 for v, y in zip(verdicts, labels, strict=True) if v and y)
+    fp = sum(1 for v, y in zip(verdicts, labels, strict=True) if v and not y)
+    fn = sum(1 for v, y in zip(verdicts, labels, strict=True) if not v and y)
     precision = tp / (tp + fp) if tp + fp else 0.0
     recall = tp / (tp + fn) if tp + fn else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
-    accuracy = sum(1 for v, y in zip(verdicts, labels, strict=True) if v == (y == 1)) / len(labels)
+    accuracy = sum(1 for v, y in zip(verdicts, labels, strict=True) if v == (y is True)) / len(labels)
+
     return Metrics(accuracy=accuracy, precision=precision, recall=recall, f1_score=f1)
 
 
-def confidence(logprobs: list[dict[str, Any]], pos: int = 0) -> dict[str, float]:
+def evaluate_file(path: Path) -> Metrics:
+    # IMPORTANT: Here are are applying logic: Discard 'half-true' from the eval set
+
+    scored = [json.loads(row) for row in open(path).readlines()]
+
+    # eval = [(QUANTIZED_LABELS[s["metadata"]["Label"]], s["metadata"]["is_true"] == "true") for s in scored]
+
+    _eval = [(s["metadata"]["Label"], s["metadata"]["is_true"]) for s in scored if s["metadata"]["Label"] is not None]
+
+    labels = [QUANTIZED_LABELS[x[0]] for x in _eval]
+    verdicts = [x[1] == "true" for x in _eval]
+
+    return evaluate(verdicts=verdicts, labels=labels)
+
+
+def confidence(
+    logprobs: list[dict[str, Any]], pos: int = 0, TRUE: list[str] | None = None, FALSE: list[str] | None = None
+) -> dict[str, float]:
     """This assumes that the model always outputs exactly one token"""
+
+    # TODO: This should be configurable somewhere else
+    TRUE = TRUE or ["true", "correct", "yes", "positive", "1"]
+    FALSE = FALSE or ["false", "incorrect", "no", "negative", "0"]
 
     odds = np.exp(logprobs[pos]["logprob"])
     is_true = logprobs[pos]["token"].lower().strip() in TRUE
@@ -74,7 +104,7 @@ def predict(requests: list[ModelRequest], pipeline: Pipeline) -> ModelResponse:
     else:
         verdicts = [s.is_true for s in scores]
 
-        metrics = evaluate(verdicts=verdicts, labels=labels)
+        metrics = evaluate(verdicts=verdicts, labels=_quantize_labels(labels))
 
     return ModelResponse(scores=scores, metrics=metrics, meta=meta)
 
@@ -94,23 +124,19 @@ def _swap(features: Features, swap_value: str = "unknown") -> Generator[tuple[st
 def explain(requests: list[ModelRequest], pipeline: Pipeline) -> list[Explanation]:
     """Compute per-request scores plus feature-swap importances against the pipeline."""
 
-    model_response = predict(requests=requests, pipeline=pipeline)
+    responses = predict(requests=requests, pipeline=pipeline)
 
-    original_requests = []
-    feature_importances = []
-    for req in requests:
-        original_requests += [req]
+    explanations = []
+    for i, req in enumerate(requests):
+        original = ModelResponse(scores=[responses.scores[i]], metrics=responses.metrics, meta=responses.meta)
         common = {"statement": req.statement, "label": req.label, "meta": req.meta}
 
         importance = []
         for swapped_name, features in _swap(req.features):
             swapped_request = ModelRequest(**common, features=features)
-            rsp = predict([swapped_request], pipeline=pipeline)
+            score_ = predict([swapped_request], pipeline=pipeline).scores[0]
 
-            importance += [FeatureImportance(name=swapped_name, score=rsp.scores[0])]
-        feature_importances += [importance]
-    explanations = [
-        Explanation(original=r, feature_importance=f)
-        for r, f in zip(model_response.scores, feature_importances, strict=True)
-    ]
+            importance += [FeatureImportance(name=swapped_name, score=score_)]
+        explanations += [Explanation(original=original, feature_importance=importance)]
+
     return explanations

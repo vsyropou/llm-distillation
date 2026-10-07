@@ -27,8 +27,10 @@ async def explain(
     explain_fn: Annotated[Callable[[list[ModelRequest]], list[Explanation]], Depends(get_explain_base)],
 ) -> list[Explanation]:
     """Return feature-swap explanations for the base model."""
+    return explain_fn(requests)
     try:
         return explain_fn(requests)
+
     except Exception:
         raise HTTPException(status_code=500, detail="Unknown server error")
 

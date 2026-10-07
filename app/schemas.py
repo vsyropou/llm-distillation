@@ -8,6 +8,8 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.types import Labels
+
 
 def datetime_to_gmt_str(dt: datetime) -> str:
     """Format as ISO timestamp in GMT; naive datetimes are assumed UTC."""
@@ -60,7 +62,7 @@ class ModelRequest(CustomModel):
 
     statement: str = Field(description="The statement to be classified.")
     features: Features = Field(description="The data point (features).")
-    label: int | None = Field(
+    label: Labels | None = Field(
         None,
         description="Optional label corresponding to the document. If provided, evaluation metrics will be returned.",
     )
@@ -71,7 +73,7 @@ class Score(CustomModel):
     """Verdict and confidence values extracted from the first verdict token's logprobs."""
 
     # Verdict fields written by the `llm` transformer.
-    is_true: bool | None = Field(default=None, description="Whether the statement is factually true.")
+    is_true: bool = Field(description="Whether the statement is factually true.")
     odds: float | None = Field(default=None, description="The exp of the verdict token, from 0.0 to 1.0.")
     softmax: float | None = Field(
         default=None, description="The softmax of the verdict versus all true and false tokens, from 0.0 to 1.0."
@@ -81,10 +83,10 @@ class Score(CustomModel):
 class Metrics(CustomModel):
     """Evaluation metrics computed when labels accompany every request."""
 
-    accuracy: float = Field(description="The overall accuracy of the evaluation.")
-    precision: float = Field(description="The precision of the evaluation.")
-    recall: float = Field(description="The recall of the evaluation.")
-    f1_score: float = Field(description="The F1 score of the evaluation.")
+    accuracy: float = Field(description="The overall accuracy of the evaluation.", ge=0, le=1)
+    precision: float = Field(description="The precision of the evaluation.", ge=0, le=1)
+    recall: float = Field(description="The recall of the evaluation.", ge=0, le=1)
+    f1_score: float = Field(description="The F1 score of the evaluation.", ge=0, le=1)
 
 
 class ModelResponse(CustomModel):
@@ -105,5 +107,5 @@ class FeatureImportance(CustomModel):
 class Explanation(CustomModel):
     """Original score alongside the feature-swap importance scores for one request."""
 
-    original: Score = Field(description="The original model score")
+    original: ModelResponse = Field(description="The original model score")
     feature_importance: list[FeatureImportance] = Field(description="The list of feature importances")

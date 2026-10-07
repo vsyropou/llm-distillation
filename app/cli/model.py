@@ -1,5 +1,7 @@
 import datetime as dt
+import json
 from enum import StrEnum
+from hashlib import md5
 from pathlib import Path
 from typing import Annotated
 
@@ -8,9 +10,11 @@ import yaml
 from httpx import HTTPError
 from rich.console import Console
 
-from app.pipeline.config import create_pipeline_from_config
+from app.models.functions import evaluate, evaluate_file, quantize_labels
+from app.pipeline.config import create_pipeline_from_config, load_pipeline_config
 from app.pipeline.destinations import FileDestination
 from app.pipeline.runner import PipelineRunner
+from app.types import QUANTIZED_LABELS
 
 
 class Models(StrEnum):
@@ -42,8 +46,8 @@ def tune(
             help="Chat-format jsonl produced by `model prepare`, e.g. data/prepare-sft.jsonl.",
         ),
     ],
-    out_dir: Path = typer.Option(Path("models/tuned"), "--out"),
-    epochs: int = typer.Option(1, "--epochs"),
+    out_dir: Annotated[Path, typer.Option("--out")] = Path("models/tuned"),
+    epochs: Annotated[int, typer.Option("--epochs")] = 3,
     params: Annotated[
         Path,
         typer.Option(
@@ -67,25 +71,41 @@ def tune(
             hyperparameters = yaml.safe_load(config_file)
 
         # model output path
-        path = out_dir / base_model / str(dt.datetime.now(dt.UTC))
+        run_id = Path(str(base_model)) / dt.datetime.now().strftime("%Y-%m-%dT%H-%M-%S")
+
         t.run_tuning(
             jsonl_path=jsonl_path,
-            base_model=base_model,
-            out_dir=path,
+            base_model=str(base_model),
+            out_dir=out_dir / run_id,
             epochs=epochs,
             params=hyperparameters,
         )
 
         # write hyperparameters
-        with open(path / "hyperparameters.yaml", "w") as config_file:
+        path = Path("experiments") / run_id / "hyperparameters.yaml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w") as config_file:
             yaml.dump(hyperparameters, config_file)
 
-        typer.echo(f"adapter saved to {path}")
+        # write data hash:
+        path = Path("experiments") / run_id / "data-hash.json"
+        with open(path, "w") as data_hash:
+            json.dump(
+                {
+                    "jsonl_path": str(jsonl_path),
+                    "hash": md5(open(jsonl_path).read().encode()).hexdigest(),
+                },
+                data_hash,
+            )
+
+        typer.echo(f"adapter saved to {out_dir / run_id}")
 
     except ValueError as e:
         err_console.print(str(e))
     except HTTPError as e:
         err_console.print(str(e))
+
+    Console().print(f"Use this path in the scoring pipeline: `--out-dir {run_id}`")
 
 
 @app.command()
@@ -100,31 +120,40 @@ def score(
             help="The file containing the pipeline's specification",
         ),
     ],
-    model: Annotated[Models, typer.Option("--model", help="Base model to fine-tune.")],
+    out_dir: Annotated[
+        Path,
+        typer.Option(
+            "--out-dir",
+            help="Path to save the scores, e.g.: Qwen/Qwen2.5-0.5B-Instruct/2026-10-05 20:23:05.686108+00:00",
+        ),
+    ],
     batch_size: Annotated[int, typer.Option(min=1, max=100, help="Number of source items to process per batch")] = 10,
 ) -> None:
     """
-    Runs a pipeline.
+    Runs a scoring pipeline.
     """
 
     try:
-        source, pipeline, destination, adapter, sampler = create_pipeline_from_config(spec)
-        if not isinstance(destination, FileDestination):
-            raise ValueError("model score requires a file destination")
+        name = load_pipeline_config(spec).name
+        source, pipeline, _, adapter, sampler = create_pipeline_from_config(spec)
 
-        now = str(dt.datetime.now(dt.UTC))
-        original = Path(destination.filename)
-        filename = original.parent / model / now / f"{original.stem}{original.suffix}"
+        filename = Path("experiments") / out_dir / f"{name}.jsonl"
 
         runner = PipelineRunner(
             source=source,
             pipeline=pipeline,
-            destination=FileDestination(filename=str(filename), as_json=destination.as_json),
+            destination=FileDestination(filename=str(filename), as_json=True),
             batch_size=batch_size,
             adapter=adapter,
             sampler=sampler,
         )
         runner.run()
+
+        metrics = evaluate_file(filename)
+
+        with open(filename.with_suffix("-eval-metrics.json")) as f:
+            json.dump(metrics, f)
+
     except ValueError as e:
         err_console.print(str(e))
     except HTTPError as e:
