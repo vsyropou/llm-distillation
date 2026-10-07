@@ -10,7 +10,7 @@ import yaml
 from httpx import HTTPError
 from rich.console import Console
 
-from app.models.functions import evaluate, evaluate_file, quantize_labels
+from app.models.functions import evaluate_file
 from app.pipeline.config import create_pipeline_from_config, load_pipeline_config
 from app.pipeline.destinations import FileDestination
 from app.pipeline.runner import PipelineRunner
@@ -71,7 +71,7 @@ def tune(
             hyperparameters = yaml.safe_load(config_file)
 
         # model output path
-        run_id = Path(str(base_model)) / dt.datetime.now().strftime("%Y-%m-%dT%H-%M-%S")
+        run_id = Path(str(base_model)) / dt.datetime.now().isoformat()
 
         t.run_tuning(
             jsonl_path=jsonl_path,
@@ -120,13 +120,6 @@ def score(
             help="The file containing the pipeline's specification",
         ),
     ],
-    out_dir: Annotated[
-        Path,
-        typer.Option(
-            "--out-dir",
-            help="Path to save the scores, e.g.: Qwen/Qwen2.5-0.5B-Instruct/2026-10-05 20:23:05.686108+00:00",
-        ),
-    ],
     batch_size: Annotated[int, typer.Option(min=1, max=100, help="Number of source items to process per batch")] = 10,
 ) -> None:
     """
@@ -137,7 +130,9 @@ def score(
         name = load_pipeline_config(spec).name
         source, pipeline, _, adapter, sampler = create_pipeline_from_config(spec)
 
-        filename = Path("experiments") / out_dir / f"{name}.jsonl"
+        slug = Path("models/live/base/MODEL").read_text().strip()
+        now = dt.datetime.now().isoformat()
+        filename = Path("experiments") / slug / now / f"{name}.jsonl"
 
         runner = PipelineRunner(
             source=source,
@@ -151,8 +146,12 @@ def score(
 
         metrics = evaluate_file(filename)
 
-        with open(filename.with_suffix("-eval-metrics.json")) as f:
-            json.dump(metrics, f)
+        meta = metrics.model_dump()
+        meta.update({k.value: v for k, v in QUANTIZED_LABELS.items()})
+        meta["slug"] = slug
+
+        with open(filename.parent / f"{filename.stem}-meta.json", "w") as f:
+            json.dump(meta, f)
 
     except ValueError as e:
         err_console.print(str(e))
