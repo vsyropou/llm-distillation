@@ -20,7 +20,6 @@ transformers:
           {{ teacher_base_url }}
         api_key: |
           {{ teacher_api_key }}
-        chat_completions_path: /api/v1/chat/completions
       target: metadata
       model_role: teacher
       timeout: 1000

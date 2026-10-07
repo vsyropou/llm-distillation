@@ -3,7 +3,7 @@ name: prepare-teacher-sft
 source:
   type: jsonl
   params:
-    file_path: "./data/teacher-verdict-toy.jsonl"
+    file_path: "./data/teacher-verdict.jsonl"
 
 adapter:
   type: document

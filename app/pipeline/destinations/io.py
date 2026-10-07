@@ -3,7 +3,7 @@ import logging
 from pathlib import Path
 from typing import Any, ClassVar
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
 
 from app.pipeline.destinations.base import Destination, P
 
@@ -24,11 +24,20 @@ class FileDestination(Destination[Any]):
     as_json: bool = Field(
         default=False, description="Whether to convert items to JSON before writing them to target file."
     )
+    skip_existing: bool = Field(
+        default=False,
+        description="Load the target file once and skip items already written, so re-runs only append new items.",
+    )
+
+    _written: set[str] = PrivateAttr(default_factory=set)
 
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         if self.filename != "-":
-            Path(self.filename).parent.mkdir(parents=True, exist_ok=True)
+            path = Path(self.filename)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if self.skip_existing and path.exists():
+                self._written = {line for line in path.read_text(encoding="utf-8").splitlines() if line}
 
     def _as_json(self, item: P) -> str:
         if isinstance(item, BaseModel):
@@ -38,6 +47,8 @@ class FileDestination(Destination[Any]):
 
     def ingest(self, item: P) -> None:
         item_str = self._as_json(item) if self.as_json else str(item)
+        if item_str in self._written:
+            return
         if self.filename == "-":
             print(item_str)
         else:
@@ -45,3 +56,4 @@ class FileDestination(Destination[Any]):
                 fp.write(item_str)
                 fp.write("\n")
             log.info(f"Ingested: {self.filename}")
+        self._written.add(item_str)

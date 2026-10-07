@@ -38,7 +38,7 @@ class ModelConfig(BaseSettings):
     tuned_model: str | None = "/models/live/tuned/Qwen/Qwen2.5-0.5B-Instruct/adapter.gguf"
     tuned_base_url: str | None = "http://localhost:8081/v1"
 
-    teacher_model: str | None = "/models/live/base/Qwen/Qwen2.5-1.5B-Instruct/adapter.gguf"
+    teacher_model: str | None = "/models/live/base/Qwen/Qwen2.5-0.5B-Instruct/adapter.gguf"
     teacher_base_url: str | None = "http://localhost:11434/v1"
     teacher_api_key: str | None = "test_key"
 

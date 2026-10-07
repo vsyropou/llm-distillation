@@ -26,6 +26,9 @@ def run(
         ),
     ],
     batch_size: Annotated[int, typer.Option(min=1, max=100, help="Number of source items to process per batch")] = 10,
+    batch_wait: Annotated[
+        float, typer.Option(min=0, help="Seconds to wait between batches (throttles HTTP transformers)")
+    ] = 0.0,
 ) -> None:
     """
     Runs a pipeline.
@@ -37,6 +40,7 @@ def run(
             pipeline=pipeline,
             destination=destination,
             batch_size=batch_size,
+            batch_wait=batch_wait,
             adapter=adapter,
             sampler=sampler,
         )

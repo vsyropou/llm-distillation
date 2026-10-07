@@ -75,7 +75,9 @@ class PipelineConfig(BasePipelineConfig):
     name: str = Field(..., description="The name of the pipeline.")
     description: str | None = Field(None, description="Optional description of the pipeline.")
     source: SourceConfig | None = Field(None, description="The source of the documents to process in the pipeline.")
-    transformers: list[TransformerConfig] = Field(None, description="List of transformers to include in the pipeline.")
+    transformers: list[TransformerConfig] = Field(
+        default_factory=list, description="List of transformers to include in the pipeline."
+    )
     destination: DestinationConfig | None = Field(
         None, description="The destination for processed documents in the pipeline."
     )
@@ -98,7 +100,8 @@ DESTINATION_REGISTRY: dict[str, type[Destination[Any]]] = {FileDestination.name:
 
 # Registry of adapter implementations
 ADAPTER_REGISTRY: dict[str, type[Adapter]] = {
-    adapter.name: adapter for adapter in [FieldExtractorDocumentAdapter, DocumentPassthroughAdapter]
+    FieldExtractorDocumentAdapter.name: FieldExtractorDocumentAdapter,
+    DocumentPassthroughAdapter.name: DocumentPassthroughAdapter,
 }
 
 # Registry of samplers; sits between source and adapter.
@@ -254,6 +257,8 @@ def create_pipeline_from_config(
             transformers.append(transformer)
 
     # create destination
+    if config.destination is None:
+        raise ValueError("Pipeline requires a destination")
     _, destination = cast(tuple[str, Destination[Any]], create_component_from_config(config.destination))
 
     # create adapter

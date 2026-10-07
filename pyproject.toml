@@ -27,7 +27,6 @@ dependencies = [
     "opentelemetry-instrumentation-fastapi>=0.65b0",
     "opentelemetry-instrumentation-aiokafka>=0.65b0",
     "opentelemetry-instrumentation-logging>=0.65b0",
-    "docker>=7.1.0",
     "jsonschema>=4.26.0",
     "openai>=3.23.0",
     "duckdb>=1.5.6",

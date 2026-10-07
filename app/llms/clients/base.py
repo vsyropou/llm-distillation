@@ -10,12 +10,14 @@ class BaseLLMModel(metaclass=ABCMeta):
     """
 
     @abstractmethod
-    def completion(self, messages: list[ChatCompletionMessage], **kwargs: Any) -> list[str | None]:
+    def completion(
+        self, messages: list[ChatCompletionMessage], **kwargs: Any
+    ) -> tuple[list[str | None], list[Any] | None]:
         """
         Chat completion.
 
         :param messages: The list of messages to pass to the LLM.
-        :return: The model's response.
+        :return: (content list, logprobs) tuple.
         """
         pass
 

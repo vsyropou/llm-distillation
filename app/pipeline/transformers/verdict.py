@@ -65,7 +65,7 @@ class TeacherVerdictTransformer(Transformer):
             confidence = teacher.get(self.teacher_confidence, None)
 
         else:
-            teacher_label, sufficient, confidence = None
+            teacher_label = sufficient = confidence = None
 
         teacher_binary_label = self._binary(teacher_label)
 
@@ -120,7 +120,7 @@ class VerdictTransformer(Transformer):
             return False
         return None
 
-    def _build_assistant(self, human: bool) -> str:
+    def _build_assistant(self, human: bool | None) -> str:
         return "true" if human else "false"
 
     def transform(self, document: Document) -> list[Document]:

@@ -34,6 +34,6 @@ class SearchClient(metaclass=ABCMeta):
     """Base class for search/grounding providers."""
 
     @abstractmethod
-    def llm_context(self, query: str, max_urls: int, max_tokens: int, **kwargs: Any) -> list[dict[str, Any]]:
-        """Grounding lookup. Returns raw results as dicts."""
+    def llm_context(self, query: str, max_urls: int, max_tokens: int, **kwargs: Any) -> dict[str, Any]:
+        """Grounding lookup. Returns raw JSON response."""
         pass

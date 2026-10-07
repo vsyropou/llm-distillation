@@ -104,6 +104,8 @@ def score(
 
     try:
         source, pipeline, destination, adapter, sampler = create_pipeline_from_config(spec)
+        if not isinstance(destination, FileDestination):
+            raise ValueError("model score requires a file destination")
 
         now = str(dt.datetime.now(dt.UTC))
         original = Path(destination.filename)

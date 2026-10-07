@@ -28,3 +28,4 @@ destination:
   params:
     filename: "./data/evidence-retrieval.jsonl"
     as_json: true
+    skip_existing: true

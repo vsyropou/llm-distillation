@@ -3,54 +3,13 @@ Fine-tuning entry points: LoRA SFT on chat-format jsonl → adapter on disk.
 """
 
 import json
-import re
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 from datasets import load_dataset
 from peft import LoraConfig
 from transformers import AutoModelForCausalLM, AutoTokenizer
-from transformers.trainer_utils import EvalPrediction
-from trl import SFTConfig, SFTTrainer
-
-_IGNORE = -100
-_VERDICT = re.compile(r":\s*(true|false)\b")
-
-
-# TODO: Remove them. Proved to wishful thinking
-def _is_true(text: str) -> bool | None:
-    """Extract the boolean value from a `{"is_true": <bool>}` string, or None if not parseable."""
-    match = _VERDICT.search(text)
-    return match.group(1) == "true" if match else None
-
-
-def make_classification_metrics(tokenizer: AutoTokenizer) -> Callable[[EvalPrediction], dict[str, float]]:
-    def compute_metrics(eval_prediction: EvalPrediction) -> dict[str, float]:
-        predictions, labels = eval_prediction
-        if labels is None or not isinstance(predictions, np.ndarray):
-            return {}
-        preds = np.argmax(predictions, axis=-1)
-        tp = fp = tn = fn = 0
-        for pred_row, label_row in zip(preds, labels, strict=True):
-            keep = np.where(label_row != _IGNORE)[0]
-            pred = _is_true(tokenizer.decode(pred_row[keep].tolist(), skip_special_tokens=True))
-            label = _is_true(tokenizer.decode(label_row[keep].tolist(), skip_special_tokens=True))
-            if pred is None or label is None:
-                continue
-            if label:
-                tp, fn = tp + pred, fn + (not pred)
-            else:
-                fp, tn = fp + pred, tn + (not pred)
-        total = tp + fp + tn + fn
-        accuracy = (tp + tn) / total if total else 0.0
-        precision = tp / (tp + fp) if tp + fp else 0.0
-        recall = tp / (tp + fn) if tp + fn else 0.0
-        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
-        return {"accuracy": accuracy, "precision": precision, "recall": recall, "f1": f1}
-
-    return compute_metrics
+from trl import SFTConfig, SFTTrainer  # type: ignore[attr-defined]
 
 
 def run_tuning(
@@ -75,7 +34,6 @@ def run_tuning(
         train_dataset=train_ds,
         eval_dataset=eval_ds,
         peft_config=lora,
-        compute_metrics=make_classification_metrics(tokenizer),
         **params.get("sft_trainer", {}),
     )
 

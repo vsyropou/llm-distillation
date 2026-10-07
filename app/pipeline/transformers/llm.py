@@ -83,15 +83,13 @@ class LLMTransformer(Transformer):
         prompts = Prompts[self.model_role].build()
 
         for role in ["user", "system"]:
-            if getattr(self, f"{role}_template"):
-                continue
-            prompt = getattr(prompts, role)()
-
+            template_text = getattr(self, f"{role}_template")
+            if not template_text:
+                template_text = getattr(prompts, role)()
+                setattr(self, f"{role}_template", template_text)
             try:
                 # Test template rendering to catch syntax errors
-                env = Environment()
-                env.parse(prompt)
-                setattr(self, f"{role}_template", Template(prompt))
+                Environment().parse(template_text)
             except TemplateError as e:
                 raise ValueError(f"Invalid Jinja2 template in prompt template: {e}")
 
@@ -110,8 +108,11 @@ class LLMTransformer(Transformer):
         # Prepare chat completion
         messages = []
         if self.system_template:
-            messages.append(ChatCompletionMessage(role="system", content=self.system_template.render(document)))
-        messages.append(ChatCompletionMessage(role="user", content=self.user_template.render(document)))
+            messages.append(
+                ChatCompletionMessage(role="system", content=Template(self.system_template).render(document))
+            )
+        assert self.user_template is not None
+        messages.append(ChatCompletionMessage(role="user", content=Template(self.user_template).render(document)))
 
         # Build model parameters, excluding None values
         model_params: dict[str, Any] = {}

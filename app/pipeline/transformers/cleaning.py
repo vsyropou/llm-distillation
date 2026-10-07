@@ -71,7 +71,7 @@ class TextNormalizationTransformer(Transformer):
 
         # Unify curly quotes/dashes, ellipsis
         normalized_text = normalized_text.translate(
-            str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-", "…": "..."})
+            str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-", "…": "..."})  # type: ignore[arg-type]
         )
 
         # Trim whitespace

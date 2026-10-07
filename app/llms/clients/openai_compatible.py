@@ -39,12 +39,12 @@ class OpenAICompatibleModel(BaseLLMModel):
 
     def completion(
         self, messages: list[ChatCompletionMessage], **kwargs: Any
-    ) -> tuple[list[str | None], dict[str, list]]:
+    ) -> tuple[list[str | None], list[Any] | None]:
         """
         Chat completion.
 
         :param messages: The list of messages to pass to the LLM.
-        :return: The model's response.
+        :return: (content list, logprobs) tuple.
         """
         # `timeout` is an HTTP-level kwarg, not a model parameter — don't send it in the payload
         timeout = kwargs.pop("timeout", self._timeout)

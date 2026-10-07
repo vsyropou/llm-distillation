@@ -1,4 +1,4 @@
-from typing import ClassVar
+from typing import Any, ClassVar
 from urllib.parse import urlparse
 
 from pydantic import Field
@@ -32,7 +32,7 @@ class RetrievalTransformer(Transformer):
         domain = urlparse(url).netloc.lower()
         return any(domain == blocked or domain.endswith(f".{blocked}") for blocked in self.blocked_domains)
 
-    def _format_evidence(self, response: dict) -> str:
+    def _format_evidence(self, response: dict[str, Any]) -> str:
         results = [r for r in response.get("grounding", {}).get("generic", []) if not self._blocked(r.get("url", ""))]
 
         blocks = []
