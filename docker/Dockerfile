@@ -30,7 +30,7 @@ ARG APP_NAME
 ENV APP_NAME=${APP_NAME}
 
 RUN apt-get update \
-    && apt-get install --no-install-recommends -y ca-certificates \
+    && apt-get install --no-install-recommends -y ca-certificates=20250419 \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy the application from the builder
@@ -47,6 +47,7 @@ ENV PATH="/${APP_NAME}/.venv/bin:$PATH" \
     PYTHONPATH=/${APP_NAME}
 
 WORKDIR /${APP_NAME}
+# hadolint ignore=DL3066
 USER appuser
 
 EXPOSE 8080

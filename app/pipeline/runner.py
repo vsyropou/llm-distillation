@@ -10,7 +10,7 @@ from app.pipeline.adapters import Adapter, NoopAdapter
 from app.pipeline.base import Pipeline
 from app.pipeline.destinations.base import Destination
 from app.pipeline.functions import chunk
-from app.pipeline.samplers import Sampler
+from app.pipeline.samplers import StratifiedSampler
 from app.pipeline.sources.base import Source
 from app.schemas import Document
 
@@ -30,7 +30,7 @@ class PipelineRunner:
         batch_size: int = 10,
         source: Source | None = None,
         adapter: Adapter | None = None,
-        sampler: Sampler | None = None,
+        sampler: StratifiedSampler | None = None,
         batch_wait: float = 0.0,
     ) -> None:
         """Wire pipeline components; defaults adapter to NoopAdapter when omitted."""

@@ -2,7 +2,6 @@
 Stratified sampler: allocates Documents across named splits via polars-splitters.
 """
 
-from abc import ABC, abstractmethod
 from collections.abc import Iterable, Iterator
 from typing import ClassVar
 
@@ -13,26 +12,7 @@ from pydantic import BaseModel, Field
 from app.schemas import Document
 
 
-class Sampler(ABC):
-    """
-    Base sampler interface. Rewrites a Document stream into split-tagged Documents.
-    """
-
-    name: ClassVar[str]
-    description: ClassVar[str] = ""
-
-    @abstractmethod
-    def sample(self, source: Iterable[Document]) -> Iterator[Document]:
-        """
-        Consume Documents, yield Documents with split name tagged at ``metadata["split"]``.
-
-        :param source: Iterable of Documents.
-        :return: Iterator of Documents, each carrying ``metadata["split"]``.
-        """
-        pass
-
-
-class StratifiedSampler(Sampler, BaseModel):
+class StratifiedSampler(BaseModel):
     """
     Stratified split across named splits (2 or 3-way), delegated to polars-splitters.
     3-way is composed of two `split_into_train_eval` calls (train peeled first,

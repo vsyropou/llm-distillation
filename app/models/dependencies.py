@@ -9,41 +9,25 @@ from app.schemas import Explanation, ModelRequest, ModelResponse
 PWD = Path(__file__).parent
 
 
+def _provider(
+    fn: Callable[..., list[Explanation] | ModelResponse],
+    yaml_name: str,
+) -> Callable[..., list[Explanation] | ModelResponse]:
+    _, pipeline, _, _, _ = create_pipeline_from_config(PWD / yaml_name)
+    return partial(fn, pipeline=pipeline)
+
+
 def get_predict_base() -> Callable[[list[ModelRequest]], ModelResponse]:
-    """Compose the full predict function dependency"""
-
-    path = PWD / "serve-base-model.yaml"
-
-    _, pipeline, _, _, _ = create_pipeline_from_config(path)
-
-    return partial(predict, pipeline=pipeline)
+    return _provider(predict, "serve-base-model.yaml")
 
 
 def get_predict_tuned() -> Callable[[list[ModelRequest]], ModelResponse]:
-    """Compose the full predict function dependency"""
-
-    path = PWD / "serve-tuned-model.yaml"
-
-    _, pipeline, _, _, _ = create_pipeline_from_config(path)
-
-    return partial(predict, pipeline=pipeline)
+    return _provider(predict, "serve-tuned-model.yaml")
 
 
 def get_explain_base() -> Callable[[list[ModelRequest]], list[Explanation]]:
-    """Compose the full explain function dependency"""
-
-    path = PWD / "serve-base-model.yaml"
-
-    _, pipeline, _, _, _ = create_pipeline_from_config(path)
-
-    return partial(explain, pipeline=pipeline)
+    return _provider(explain, "serve-base-model.yaml")
 
 
 def get_explain_tuned() -> Callable[[list[ModelRequest]], list[Explanation]]:
-    """Compose the full explain function dependency"""
-
-    path = PWD / "serve-tuned-model.yaml"
-
-    _, pipeline, _, _, _ = create_pipeline_from_config(path)
-
-    return partial(explain, pipeline=pipeline)
+    return _provider(explain, "serve-tuned-model.yaml")

@@ -16,7 +16,7 @@ from app.pipeline.adapters import Adapter, DocumentPassthroughAdapter, FieldExtr
 from app.pipeline.base import Pipeline
 from app.pipeline.destinations.base import Destination
 from app.pipeline.destinations.io import FileDestination
-from app.pipeline.samplers import Sampler, StratifiedSampler
+from app.pipeline.samplers import StratifiedSampler
 from app.pipeline.sources.base import Source
 from app.pipeline.sources.csv import CSVSource
 from app.pipeline.sources.jsonl import JSONLSource
@@ -111,7 +111,7 @@ ADAPTER_REGISTRY: dict[str, type[Adapter]] = {
 }
 
 # Registry of samplers; sits between source and adapter.
-SAMPLER_REGISTRY: dict[str, type[Sampler]] = {s.name: s for s in [StratifiedSampler]}
+SAMPLER_REGISTRY: dict[str, type[StratifiedSampler]] = {StratifiedSampler.name: StratifiedSampler}
 
 
 def get_transformer_registry() -> dict[str, type[Transformer]]:
@@ -172,7 +172,7 @@ def load_pipeline_config(config_path: str | Path) -> PipelineConfig:
 
 def create_component_from_config(
     config: SourceConfig | DestinationConfig | TransformerConfig | AdapterConfig | SamplerConfig,
-) -> tuple[str | None, Source | Destination[Any] | Transformer | Adapter | Sampler]:
+) -> tuple[str | None, Source | Destination[Any] | Transformer | Adapter | StratifiedSampler]:
     """
     Create a pipeline component (source, destination, transformer, adapter, or sampler) from its configuration.
 
@@ -180,7 +180,7 @@ def create_component_from_config(
     :return: A tuple of (name, component_instance). Name may be None for components that don't have names.
     :raises ValueError: If component_type is unknown or the specified type doesn't exist in the registry.
     """
-    registry: Mapping[str, type[Source | Destination[Any] | Transformer | Adapter | Sampler]]
+    registry: Mapping[str, type[Source | Destination[Any] | Transformer | Adapter | StratifiedSampler]]
     if isinstance(config, SourceConfig):
         registry = SOURCE_REGISTRY
     elif isinstance(config, TransformerConfig):
@@ -220,7 +220,7 @@ def create_adapter_from_config(config: AdapterConfig | None) -> Adapter:
     return adapter
 
 
-def create_sampler_from_config(config: SamplerConfig | None) -> Sampler | None:
+def create_sampler_from_config(config: SamplerConfig | None) -> StratifiedSampler | None:
     """
     Create a sampler instance from its configuration.
 
@@ -230,13 +230,13 @@ def create_sampler_from_config(config: SamplerConfig | None) -> Sampler | None:
     if config is None:
         return None
 
-    _, sampler = cast(tuple[None, Sampler], create_component_from_config(config))
+    _, sampler = cast(tuple[None, StratifiedSampler], create_component_from_config(config))
     return sampler
 
 
 def create_pipeline_from_config(
     config: PipelineConfig | str | Path,
-) -> tuple[Source | None, Pipeline, Destination[Any], Adapter, Sampler | None]:
+) -> tuple[Source | None, Pipeline, Destination[Any], Adapter, StratifiedSampler | None]:
     """
     Create a pipeline from a configuration.
 

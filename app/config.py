@@ -116,17 +116,8 @@ class LocalConfig(AppConfig):
     docs_enabled: bool = True
 
 
-class DevConfig(AppConfig):
-    """Development configuration (debug, docs, prod-style logging, Kafka SASL)."""
-
-    debug: bool = True
-    docs_enabled: bool = True
-    log_config: Literal["logging.json", "logging.prod.json"] = "logging.prod.json"
-    kafka_sasl_enabled: bool = True
-
-
-class ProdConfig(AppConfig):
-    """Production configuration (minimal logging format, Kafka SASL)."""
+class LiveConfig(AppConfig):
+    """Production configuration."""
 
     debug: bool = False
     log_config: Literal["logging.json", "logging.prod.json"] = "logging.prod.json"
@@ -137,8 +128,7 @@ class ProdConfig(AppConfig):
 CONFIGS = {
     "local": LocalConfig(),
     "test": LocalConfig(),
-    "development": DevConfig(),
-    "production": ProdConfig(),
+    "live": LiveConfig(),
 }
 
 

@@ -3,11 +3,10 @@ from urllib.parse import urljoin
 
 import httpx
 
-from app.llms.clients.base import BaseLLMModel
 from app.llms.schemas import ChatCompletionMessage
 
 
-class OpenAICompatibleModel(BaseLLMModel):
+class OpenAICompatibleModel:
     """HTTP client for OpenAI-compatible chat-completion endpoints (e.g. llama.cpp server)."""
 
     def __init__(
