@@ -10,16 +10,6 @@ adapter:
 
 transformers:
   - type: verdict
-    params:
-      truthy:
-        - "true"
-        - "mostly-true"
-        # - "half-true"
-      falsy:
-       - "false"
-       - "barely-true"
-       - "extremely-false"
-
 
 sampler:
   type: stratified
