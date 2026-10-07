@@ -1,8 +1,8 @@
-app/types.py """
+"""
 Internal types, used from other components.
 """
 
-from enum import Enum, StrEnum
+from enum import StrEnum
 from types import MappingProxyType
 from typing import Any
 

@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Callable
 from typing import Annotated
 
@@ -8,6 +9,16 @@ from app.schemas import Explanation, ModelRequest, ModelResponse
 
 router_base = APIRouter(tags=["base"])
 
+log = logging.getLogger(__file__)
+
+
+def safe_call(fnc: Callable):
+    try:
+        return fnc()
+    except Exception as e:
+        log.error("Unexpected error. This should not happen")
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 @router_base.post("/predict")
 async def predict(
@@ -15,10 +26,8 @@ async def predict(
     predict_fn: Annotated[Callable[[list[ModelRequest]], ModelResponse], Depends(get_predict_base)],
 ) -> ModelResponse:
     """Score statements with the base model pipeline."""
-    try:
-        return predict_fn(requests)
-    except Exception:
-        raise HTTPException(status_code=500, detail="Unknown server error")
+
+    return safe_call(lambda: predict_fn(requests))
 
 
 @router_base.post("/explain")
@@ -27,12 +36,7 @@ async def explain(
     explain_fn: Annotated[Callable[[list[ModelRequest]], list[Explanation]], Depends(get_explain_base)],
 ) -> list[Explanation]:
     """Return feature-swap explanations for the base model."""
-    return explain_fn(requests)
-    try:
-        return explain_fn(requests)
-
-    except Exception:
-        raise HTTPException(status_code=500, detail="Unknown server error")
+    return safe_call(lambda: explain_fn(requests))
 
 
 router_tuned = APIRouter(tags=["tuned"])
@@ -44,10 +48,7 @@ async def predict_tuned(
     predict_fn: Annotated[Callable[[list[ModelRequest]], ModelResponse], Depends(get_predict_tuned)],
 ) -> ModelResponse:
     """Score statements with the tuned model pipeline."""
-    try:
-        return predict_fn(requests)
-    except Exception:
-        raise HTTPException(status_code=500, detail="Unknown server error")
+    return safe_call(lambda: predict_fn(requests))
 
 
 @router_tuned.post("/explain")
@@ -56,7 +57,4 @@ async def explain_tuned(
     explain_fn: Annotated[Callable[[list[ModelRequest]], list[Explanation]], Depends(get_explain_tuned)],
 ) -> list[Explanation]:
     """Return feature-swap explanations for the tuned model."""
-    try:
-        return explain_fn(requests)
-    except Exception:
-        raise HTTPException(status_code=500, detail="Unknown server error")
+    return safe_call(lambda: explain_fn(requests))

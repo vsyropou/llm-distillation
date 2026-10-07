@@ -1,5 +1,4 @@
 import json
-import logging
 from collections.abc import Generator
 from pathlib import Path
 from typing import Any
@@ -11,8 +10,6 @@ from app.schemas import Document, Explanation, FeatureImportance, Features, Metr
 from app.types import QUANTIZED_LABELS, Labels
 
 PWD = Path(__file__).parent
-
-log = logging.getLogger(__file__)
 
 
 def _quantize_labels(labels: list[Labels]) -> list[bool]:
@@ -38,8 +35,6 @@ def evaluate_file(path: Path) -> Metrics:
     # IMPORTANT: Here are are applying logic: Discard 'half-true' from the eval set
 
     scored = [json.loads(row) for row in open(path).readlines()]
-
-    # eval = [(QUANTIZED_LABELS[s["metadata"]["Label"]], s["metadata"]["is_true"] == "true") for s in scored]
 
     _eval = [(s["metadata"]["Label"], s["metadata"]["is_true"]) for s in scored if s["metadata"]["Label"] is not None]
 
