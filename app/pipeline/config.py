@@ -264,8 +264,9 @@ def create_pipeline_from_config(
 
     # create destination
     if config.destination is None:
-        raise ValueError("Pipeline requires a destination")
-    _, destination = cast(tuple[str, Destination[Any]], create_component_from_config(config.destination))
+        destination = None
+    else:
+        _, destination = cast(tuple[str, Destination[Any]], create_component_from_config(config.destination))
 
     # create adapter
     adapter = create_adapter_from_config(config.adapter)
