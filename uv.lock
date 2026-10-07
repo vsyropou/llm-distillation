@@ -261,14 +261,11 @@ name = "app"
 version = "0.0.1"
 source = { editable = "." }
 dependencies = [
-    { name = "accelerate" },
     { name = "aiokafka" },
     { name = "asgi-correlation-id" },
     { name = "asyncio" },
-    { name = "datasets" },
-    { name = "duckdb" },
     { name = "fastapi" },
-    { name = "gguf" },
+    { name = "httpx" },
     { name = "hypercorn" },
     { name = "jinja2" },
     { name = "jsonschema" },
@@ -280,18 +277,15 @@ dependencies = [
     { name = "opentelemetry-instrumentation-fastapi" },
     { name = "opentelemetry-instrumentation-logging" },
     { name = "opentelemetry-sdk" },
-    { name = "peft" },
     { name = "polars" },
     { name = "polars-splitters" },
     { name = "prometheus-client" },
     { name = "pydantic-settings" },
     { name = "python-json-logger" },
+    { name = "pyyaml" },
     { name = "rich" },
     { name = "sentry-sdk", extra = ["starlette"] },
     { name = "tenacity" },
-    { name = "torch" },
-    { name = "transformers" },
-    { name = "trl" },
     { name = "typer" },
     { name = "types-aiofiles" },
     { name = "uuid7" },
@@ -299,31 +293,32 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "accelerate" },
     { name = "coverage" },
-    { name = "httpx" },
+    { name = "datasets" },
+    { name = "duckdb" },
+    { name = "gguf" },
     { name = "matplotlib" },
     { name = "mypy" },
+    { name = "peft" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "pytest-httpserver" },
     { name = "ruff" },
     { name = "streamlit" },
     { name = "tensorboard" },
-]
-lint = [
-    { name = "ruff" },
+    { name = "torch" },
+    { name = "transformers" },
+    { name = "trl" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "accelerate", specifier = ">=0.33.0" },
     { name = "aiokafka", specifier = ">=0.12.0" },
     { name = "asgi-correlation-id", specifier = ">=4.3.4" },
     { name = "asyncio", specifier = ">=3.4.3" },
-    { name = "datasets", specifier = ">=2.20.0" },
-    { name = "duckdb", specifier = ">=1.5.6" },
     { name = "fastapi", specifier = ">=0.115.12" },
-    { name = "gguf", specifier = ">=0.19.0" },
+    { name = "httpx", specifier = ">=0.28.0" },
     { name = "hypercorn", specifier = ">=0.18.0" },
     { name = "jinja2", specifier = ">=3.1" },
     { name = "jsonschema", specifier = ">=4.26.0" },
@@ -335,18 +330,15 @@ requires-dist = [
     { name = "opentelemetry-instrumentation-fastapi", specifier = ">=0.65b0" },
     { name = "opentelemetry-instrumentation-logging", specifier = ">=0.65b0" },
     { name = "opentelemetry-sdk", specifier = ">=1.44.0" },
-    { name = "peft", specifier = ">=0.12.0" },
     { name = "polars", specifier = ">=1.30,<1.40" },
     { name = "polars-splitters", specifier = ">=0.4.5" },
     { name = "prometheus-client", specifier = ">=0.22.0" },
     { name = "pydantic-settings", specifier = ">=2.9.1" },
     { name = "python-json-logger", specifier = ">=3.3.0" },
+    { name = "pyyaml", specifier = ">=6.0" },
     { name = "rich", specifier = ">=14.0.0" },
     { name = "sentry-sdk", extras = ["starlette"], specifier = ">=2.29.1" },
     { name = "tenacity", specifier = ">=9.1.2" },
-    { name = "torch", specifier = ">=2.4.0" },
-    { name = "transformers", specifier = ">=4.44.0" },
-    { name = "trl", specifier = ">=0.9.0" },
     { name = "typer", specifier = ">=0.15.4" },
     { name = "types-aiofiles", specifier = ">=24.1.0.20250606" },
     { name = "uuid7", specifier = ">=0.1.0" },
@@ -354,18 +346,25 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "accelerate", specifier = ">=0.33.0" },
     { name = "coverage", specifier = ">=7.8.2" },
-    { name = "httpx", specifier = ">=0.28.0" },
+    { name = "datasets", specifier = ">=2.20.0" },
+    { name = "duckdb", specifier = ">=1.5.6" },
+    { name = "gguf", specifier = ">=0.19.0" },
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "mypy", specifier = ">=1.16.0" },
+    { name = "peft", specifier = ">=0.12.0" },
     { name = "pytest", specifier = ">=8.3.5" },
     { name = "pytest-asyncio", specifier = ">=1.0.0" },
     { name = "pytest-httpserver", specifier = ">=1.1.3" },
+    { name = "ruff", specifier = ">=0.11.0" },
     { name = "ruff", specifier = ">=0.11.13" },
     { name = "streamlit", specifier = ">=1.65.0" },
     { name = "tensorboard", specifier = ">=2.21.0" },
+    { name = "torch", specifier = ">=2.4.0" },
+    { name = "transformers", specifier = ">=4.44.0" },
+    { name = "trl", specifier = ">=0.9.0" },
 ]
-lint = [{ name = "ruff", specifier = ">=0.11.0" }]
 
 [[package]]
 name = "asgi-correlation-id"

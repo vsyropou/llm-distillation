@@ -15,21 +15,51 @@ spec:
       containers:
         - name: app
           image: app:latest
+          imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 3000
+            - containerPort: 8080
+          env:
+            - name: ENVIRONMENT
+              value: "local"
+            - name: AUDIT_LOG_ENABLED
+              value: "false"
+            - name: MODEL_BASE_URL
+              value: "http://localhost:11434/v1"
+            - name: MODEL_MODEL
+              value: "/models/live/base/adapter.gguf"
           livenessProbe:
             httpGet:
               path: /healthz
-              port: 3000
+              port: 8080
             initialDelaySeconds: 5
             periodSeconds: 10
           readinessProbe:
             httpGet:
               path: /readyz
-              port: 3000
+              port: 8080
             initialDelaySeconds: 3
             periodSeconds: 5
             failureThreshold: 3
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits:   { cpu: "500m", memory: "512Mi" }
+        - name: llama-base
+          image: ghcr.io/ggml-org/llama.cpp:server
+          imagePullPolicy: IfNotPresent
+          args: ["-m", "/models/live/base/adapter.gguf", "--port", "11434", "--host", "0.0.0.0"]
+          ports:
+            - containerPort: 11434
+          volumeMounts:
+            - name: models
+              mountPath: /models
+          resources:
+            requests: { cpu: "500m", memory: "1Gi" }
+            limits:   { cpu: "2",    memory: "2Gi" }
+      volumes:
+        - name: models
+          hostPath:
+            path: /Users/vsyropou/Documents/appl/ass/satalia/app/models
+            type: Directory
 ---
 apiVersion: v1
 kind: Service
@@ -40,5 +70,5 @@ spec:
     app: app
   ports:
     - port: 80
-      targetPort: 3000
+      targetPort: 8080
   type: ClusterIP
