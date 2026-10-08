@@ -204,11 +204,10 @@ MODELS := \
 	allenai/OLMo-2-0425-1B-Instruct \
 	HuggingFaceTB/SmolLM2-135M-Instruct \
 	HuggingFaceTB/SmolLM2-360M-Instruct \
-	google/gemma-3-1b-it
 run-experiments:
 	@set -e; \
 	for model in $(MODELS); do \
 		echo "=== Scoring $$model ==="; \
 		$(MAKE) model-stage MODEL="$$model"; \
-		uv run app pipeline run pipelines/score-base-model.yaml; \
+		${AT}$(UV) run app pipeline run pipelines/score-base-model.yaml || ${FAIL}; \
 	done

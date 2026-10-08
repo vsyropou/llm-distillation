@@ -1,0 +1,1 @@
+{"accuracy": 0.5217842323651453, "precision": 0.3831417624521073, "recall": 0.5899705014749262, "f1_score": 0.46457607433217185, "true": true, "mostly-true": true, "half-true": false, "barely-true": false, "false": false, "extremely-false": false, "quantization": 4, "slug": "allenai/OLMo-2-0425-1B-Instruct"}

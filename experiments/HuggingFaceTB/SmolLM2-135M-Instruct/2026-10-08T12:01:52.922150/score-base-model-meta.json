@@ -1,0 +1,1 @@
+{"accuracy": 0.5549792531120332, "precision": 0.3308270676691729, "recall": 0.25958702064896755, "f1_score": 0.2909090909090909, "true": true, "mostly-true": true, "half-true": false, "barely-true": false, "false": false, "extremely-false": false, "quantization": 4, "slug": "HuggingFaceTB/SmolLM2-135M-Instruct"}

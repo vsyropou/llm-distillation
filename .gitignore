@@ -47,6 +47,7 @@ experiments/
 !experiments/
 !experiments/**/
 !experiments/**/*.json
+!experiments/**/*.yaml
 /models/
 .llama.cpp
 
