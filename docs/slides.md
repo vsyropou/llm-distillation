@@ -70,6 +70,7 @@ style: |
     padding: 0 0 2px 0;
   }
   .grid2x2 img { width: 80%; height: auto; margin: 0; background: #fff; padding: 2px; border-radius: 3px; }
+  .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 ---
 
 # Fact-Checking with LLMs
@@ -101,7 +102,7 @@ Deliverables:
  5. Architecture
  6. Shipment
  7. Closure
- 8. Appendix
+
  
 
 ---
@@ -144,8 +145,8 @@ ROUND 0 — Zero-shot base models
 ###### Models considered
 	Qwen2.5-0.5B-Instruct Qwen2.5-1.5B-Instruct, SmolLM2-1.7B-Instruct, OLMo-2-0425-1B-Instruct, SmolLM2-135M-Instruct,SmolLM2-360M-Instruct
 
-
-No cv hp tunning, see [hyperparameters/base.yaml](../hyperparameters/base.yaml) for common set.
+ - No cv hp tunning, common set here [hyperparameters/base.yaml](../hyperparameters/base.yaml)
+ - Train / validation / test split: [80, 10, 10].
 
 
 ---
@@ -299,57 +300,42 @@ Needed to manipulate logits :grimacing: : [app/models/functions.py](../app/model
 ```
 ---
 
-## 5 · Architecture
 
-| model | acc | prec | rec | F1 |
-|---|---|---|---|---|
-| base 0.5B | .524 | .470 | .572 | .516 |
-| tuned 0.5B | **.578** | .519 | .640 | **.573** |
+## 7 · Summary (Ship it ?)
 
-Larger Qwen (1.5B) **regressed** — 0.5B is the sweet spot for this
-data size. Qwen3 refused to score at all (template mismatch).
+<div class="cols2">
+<div>
 
----
+### Deliverables
+1. Metadata and label treatment ✅
+2. Prompt design ✅
+3. Cost of wrong decision ✅
+4. Explainability ✅
+5. Improves over base model ✅
 
-## 6 · Shipment
+</div>
+<div>
 
-`POST /explain` swaps each feature to `"unknown"` and re-predicts;
-returns per-feature `FeatureImportance` deltas.
+### `redyz`
+- Containerized: [Dockerfile](../docker/Dockerfile) ✅
+- Observability: [tracing](../app/tracing.py) ✅
+- Monitoring: [prometheus](../app/api/middlewares/metrics.py) ✅
+- Audit: [events](../app/api/middlewares/events.py) ✅
+- Artifact tracking: mlflow 🪓
+- DAG scheduling: argo/kubeflow 🪓
+- RAG indexing: qdrant/chroma 🪓
+- Deploy: ray? 🎅
 
-Cheap, model-agnostic, and honest — measures what actually moves the
-verdict, not attention-heatmap proxies.
-
----
-
-## 7 · Summary
-
-FastAPI + bearer auth · Kafka audit · Prometheus · OTel traces ·
-healthz / readyz · CI + tests + lint — all wired.
-
-Orchestration (Airflow / Kubeflow DAG) is the obvious gap.
-
-We delivred??
-
-Deliverables:
- 1.  Metadata and label treatment.
- 1.  Prompt design.
- 4.  Cost of wrong decision.
- 3.  Explainability.
- 5.  Improves over base model.
+</div>
+</div>
 
 ---
 
-## 8 · Findings
 
-- Tuning a 0.5B LLM on ~8k rows only buys ≈ +5pp — the ceiling is **no retrieval**.
-- Bigger base models hurt (overfit on metadata, not evidence).
-- Next: retrieval + verdict (RAG harness), or a BERT-class classifier.
-
----
-
-## 9 · Next experiments (teacher-informed)
+## 43 - Appendix
 
 Keep test set human-only; everything else fixed.
+here ar ehte papers are browserred through
 
 | exp | rule |
 |---|---|
@@ -365,18 +351,3 @@ Noisy Student (pseudo-label). Never teacher-touch the held-out test.
 
 ---
 
-## 10 · Next steps
-
-1. Tool-call fact checking (Brave search → verdict) — scaffolded.
-2. Try discriminator head (BERT-like) for pure classification.
-3. Feature ablation × statement perturbation study.
-4. Train in containers for reproducibility.
-
-Repo: [github.com/vsyropou/app](https://github.com/vsyropou/app)
-
-what i did not do and why
-i used ai here
-
-## 43 - Appendix
-
-here ar ehte papers are browserred through
