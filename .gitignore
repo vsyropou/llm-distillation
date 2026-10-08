@@ -44,6 +44,9 @@ cover/
 # runtime data
 data/
 experiments/
+!experiments/
+!experiments/**/
+!experiments/**/*.json
 /models/
 .llama.cpp
 
