@@ -71,11 +71,19 @@ style: |
   }
   .grid2x2 img { width: 80%; height: auto; margin: 0; background: #fff; padding: 2px; border-radius: 3px; }
   .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .byline {
+    position: absolute;
+    bottom: 1em;
+    right: 1.5em;
+    font-size: 0.6em;
+    color: var(--satalia-cyan);
+  }
 ---
 
-# Fact-Checking with LLMs
-subtitle TBD
-@vasilis syropoulos
+# Veritas
+a Fact-Checking system
+<span class="byline">@vasilis syropoulos</span>
+<!-- paginate: false -->
 
 ---
 
@@ -95,19 +103,19 @@ Deliverables:
 --- 
 
 ## Outline
- 1. Data exploration and preparation
- 2. Model choice and tuning 
+ 1. Data Preparation
+ 2. Model Selection 
+ 3. Prompts
+ 4. Metrics
  3. Experimentation
- 4. Reflection
- 5. Architecture
- 6. Shipment
- 7. Closure
+ 6. Explainability
+ 7. Summary
 
  
 
 ---
 
-## 1 · Data exploration and preparation
+## 1 · Data Preparation
 Total data points: 9627
 Num features: 7
 Label cardinality: 6
@@ -117,7 +125,7 @@ Conflicting labels: 4
 
 ---
 
-## 1 · Data exploration and preparation
+## 1 · Data preparation
 Label quantization: 
 - TRUTHY: `true / mostly-true`
 - FALSE: `false / barely-true / extremely-false`
@@ -130,7 +138,7 @@ Launch [streamlit](streamlit.md) for distributions
 
 ---
 
-## 2 · Model Choice / Tunning @ 1w, 18GB ra, no GPU
+## 2 · Model Selection @ 1w, 18GB ram, no GPU
 ```
 ROUND 0 — Zero-shot base models
 ┌─ 5 model configurations × {half-true → None | False} × quant {Q4 | Q8}
@@ -169,7 +177,7 @@ Retrieval: [app/pipeline/transformers/retrieve.py](../app/pipeline/transformers/
 
 ---
 
-## 3 · Metrics: [app/models/functions.py:evaluate()](../app/models/functions.py.py)
+## 4 · Metrics: [app/models/functions.py:evaluate()](../app/models/functions.py.py)
 
 Consequences of misinformation may not manifest immediately
 
@@ -184,7 +192,7 @@ Need either balanced accuracy or f1score
 
 ---
 
-## 4 · Experimentation Results
+## 5 · Experimentation
 
 ### ROUND 0
 
@@ -232,16 +240,14 @@ Achieved learning, see [tensorboard](tensorboard.md)
 
 ---
 
-## 4 · Experimentation Results
 
 ### FINAL
 
---
 
 
 ---
 
-## 4 · Explainability
+## 6 · Explainability
 
 Choices:
  - Nudge or alter tokens (subjective)
@@ -254,7 +260,7 @@ Needed to manipulate logits :grimacing: : [app/models/functions.py](../app/model
 
 ---
 
-## 5 · Endpoints: [api docs](api-docs.md)
+## 7 · Endpoints: [api docs](api-docs.md)
 
 [`ModelRequest`](../app/schemas.py) → [`ModelResponse`](../app/schemas.py)
 
@@ -279,7 +285,7 @@ Needed to manipulate logits :grimacing: : [app/models/functions.py](../app/model
 
 ---
 
-## 5 · Endpoints: [api docs](api-docs.md)
+## 7 · Endpoints: [api docs](api-docs.md)
 
 ###   /explain
 ```json
@@ -301,7 +307,7 @@ Needed to manipulate logits :grimacing: : [app/models/functions.py](../app/model
 ---
 
 
-## 7 · Summary (Ship it ?)
+## 8 · Summary.... ship it ?
 
 <div class="cols2">
 <div>
@@ -328,26 +334,6 @@ Needed to manipulate logits :grimacing: : [app/models/functions.py](../app/model
 
 </div>
 </div>
-
----
-
-
-## 43 - Appendix
-
-Keep test set human-only; everything else fixed.
-here ar ehte papers are browserred through
-
-| exp | rule |
-|---|---|
-| E0 | baseline |
-| E1 | drop `half-true` |
-| E2 | keep only teacher-agrees + conf ≥ .80/.90 |
-| E4 | relabel binary disagreements when teacher conf ≥ .95 |
-| E5 | rescue `half-true` via high-conf teacher |
-| — | weight instead of discard (later) |
-
-Precedents: Confident Learning (prune), Co-teaching (select),
-Noisy Student (pseudo-label). Never teacher-touch the held-out test.
 
 ---
 
