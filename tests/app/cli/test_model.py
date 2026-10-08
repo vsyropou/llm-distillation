@@ -68,7 +68,7 @@ class TestScore:
 
         ## WHEN: invoking the score command
         with patch("app.cli.model.load_pipeline_config", side_effect=ValueError("boom")):
-            result = runner.invoke(app, ["model", "score", str(spec)])
+            result = runner.invoke(app, ["model", "score", str(spec), "--q", "4"])
 
         ## THEN: the error is caught and printed, exit 0
         assert result.exit_code == 0

@@ -6,13 +6,13 @@ import json
 from pathlib import Path
 from typing import Any
 
-from datasets import load_dataset
+from datasets import Dataset, load_dataset
 from peft import LoraConfig
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from trl import SFTConfig, SFTTrainer  # type: ignore[attr-defined]
 
 
-def split(jsonl_path: Path):
+def split(jsonl_path: Path) -> Dataset:
     dataset = load_dataset("json", data_files=str(jsonl_path), split="train").remove_columns(["source", "metadata"])
 
     train_ds = dataset.filter(lambda r: r["split"] == "train")
