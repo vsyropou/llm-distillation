@@ -154,7 +154,15 @@ if rows:
             return ["background-color: #ffd5d5"] * len(row)
         return [""] * len(row)
 
-    styled = df.to_pandas().style.apply(highlight, axis=1)
+    def emphasize_f1(col):
+        return ["font-weight: bold"] * len(col)
+
+    styled = (
+        df.to_pandas()
+        .style.apply(highlight, axis=1)
+        .apply(emphasize_f1, subset=["f1_score"], axis=0)
+        .format("{:.4f}", subset=["accuracy", "precision", "recall", "f1_score"])
+    )
     st.dataframe(styled, width="stretch")
 else:
     st.caption("No scored runs found under experiments/")
