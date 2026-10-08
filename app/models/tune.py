@@ -12,16 +12,22 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from trl import SFTConfig, SFTTrainer  # type: ignore[attr-defined]
 
 
-def run_tuning(
-    jsonl_path: Path, base_model: str, out_dir: Path, epochs: int = 1, params: dict[str, Any] | None = None
-) -> None:
-    """LoRA-SFT the base model on chat-format jsonl; saves adapter, tokenizer, metrics to out_dir."""
-    # TODO: Module out this data prep in order to be able to test i
-    params = params or {}
+def split(jsonl_path: Path):
     dataset = load_dataset("json", data_files=str(jsonl_path), split="train").remove_columns(["source", "metadata"])
 
     train_ds = dataset.filter(lambda r: r["split"] == "train")
     eval_ds = dataset.filter(lambda r: r["split"] == "validation")
+
+    return train_ds, eval_ds
+
+
+def run_tuning(
+    jsonl_path: Path, base_model: str, out_dir: Path, epochs: int = 1, params: dict[str, Any] | None = None
+) -> None:
+    """LoRA-SFT the base model on chat-format jsonl; saves adapter, tokenizer, metrics to out_dir."""
+    params = params or {}
+
+    train_ds, eval_ds = split(jsonl_path)
 
     tokenizer = AutoTokenizer.from_pretrained(base_model)
     model = AutoModelForCausalLM.from_pretrained(base_model)

@@ -12,7 +12,7 @@ router_base = APIRouter(tags=["base"])
 log = logging.getLogger(__file__)
 
 
-def safe_call(fnc: Callable):
+def safe_call[T](fnc: Callable[[], T]) -> T:
     try:
         return fnc()
     except Exception as e:

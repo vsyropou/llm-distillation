@@ -6,7 +6,7 @@ from pydantic import Field
 from app.pipeline.transformers.base import Transformer
 from app.schemas import Document
 from app.templates import Student
-from app.types import QUANTIZED_LABELS
+from app.types import QUANTIZED_LABELS, Labels
 
 USER_PROMPT = Student.user()
 SYSTEM_PROMPT = Student.system()
@@ -128,12 +128,13 @@ class VerdictTransformer(Transformer):
 
         meta = document.metadata
 
-        label = meta.get(self.label_field)
+        raw = meta.get(self.label_field)
+        raw = raw if isinstance(raw, str) else ""
 
         try:
-            quantized_label = QUANTIZED_LABELS[label]
-        except KeyError as e:
-            raise ValueError(f"Cannot quantize label '{label}' according to mapping: {QUANTIZED_LABELS}") from e
+            quantized_label = QUANTIZED_LABELS[Labels(raw)]
+        except (ValueError, KeyError) as e:
+            raise ValueError(f"Cannot quantize label '{raw}' according to mapping: {QUANTIZED_LABELS}") from e
 
         if quantized_label is None:
             return []

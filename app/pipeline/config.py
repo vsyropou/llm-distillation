@@ -264,7 +264,7 @@ def create_pipeline_from_config(
 
     # create destination
     if config.destination is None:
-        destination = None
+        destination = cast(Destination[Any], None)
     else:
         _, destination = cast(tuple[str, Destination[Any]], create_component_from_config(config.destination))
 

@@ -48,10 +48,11 @@ def _experiment_rows():
                             "precision": round(meta["precision"], 4) if meta.get("precision") is not None else None,
                             "recall": round(meta["recall"], 4) if meta.get("recall") is not None else None,
                             "f1_score": round(meta["f1_score"], 4) if meta.get("f1_score") is not None else None,
-                            "half_true": meta.get("half-true"),
+                            "half_true": {True: "true", False: "false", None: "skip"}[meta.get("half-true")],
+                            "quantization": meta.get("quantization"),
                         }
                     )
-    rows.sort(key=lambda r: (r["model"], r["kind"], str(r["half_true"])))
+    rows.sort(key=lambda r: r.get("f1_score") or -1, reverse=True)
     return rows
 
 
@@ -139,6 +140,21 @@ with c1:
 st.header("Experiment runs")
 rows = _experiment_rows()
 if rows:
-    st.dataframe(rows, width="stretch")
+    import polars as pl
+
+    df = pl.DataFrame(rows)
+    sorted_rows = sorted(rows, key=lambda r: r.get("f1_score") or -1, reverse=True)
+    top3 = {id(r) for r in sorted_rows[:3]}
+    best = id(sorted_rows[0]) if sorted_rows else None
+
+    def highlight(row):
+        if id(row) == best:
+            return ["background-color: #ffd5d5; font-weight: bold"] * len(row)
+        if id(row) in top3:
+            return ["background-color: #ffd5d5"] * len(row)
+        return [""] * len(row)
+
+    styled = df.to_pandas().style.apply(highlight, axis=1)
+    st.dataframe(styled, width="stretch")
 else:
     st.caption("No scored runs found under experiments/")

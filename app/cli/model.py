@@ -18,13 +18,32 @@ from app.types import QUANTIZED_LABELS
 
 
 class Models(StrEnum):
-    """Known Hugging Face model ids available for tuning and scoring."""
+    # Qwen 2.5
+    QWEN25_0_5B_INSTRUCT = "Qwen/Qwen2.5-0.5B-Instruct"
+    QWEN25_1_5B_INSTRUCT = "Qwen/Qwen2.5-1.5B-Instruct"
 
-    QWEN_05B_INSTRUCT = "Qwen/Qwen2.5-0.5B-Instruct"
-    QWEN_15B_INSTRUCT = "Qwen/Qwen2.5-1.5B-Instruct"
-    QWEN_3B_INSTRUCT = "Qwen/Qwen2.5-3B-Instruct"
-    QWEN3_17B = "Qwen/Qwen3-1.7B"
+    # Qwen 3
+    QWEN3_0_6B = "Qwen/Qwen3-0.6B"
+
+    # SmolLM2
+    SMOLLM2_135M_INSTRUCT = "HuggingFaceTB/SmolLM2-135M-Instruct"
     SMOLLM2_360M_INSTRUCT = "HuggingFaceTB/SmolLM2-360M-Instruct"
+    SMOLLM2_1_7B_INSTRUCT = "HuggingFaceTB/SmolLM2-1.7B-Instruct"
+
+    # TinyLlama
+    TINYLLAMA_1_1B = "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+
+    # Llama 3.2
+    LLAMA32_1B_INSTRUCT = "meta-llama/Llama-3.2-1B-Instruct"
+
+    # Gemma 3
+    GEMMA3_1B_IT = "google/gemma-3-1b-it"
+
+    # OLMo 2
+    OLMO2_1B_INSTRUCT = "allenai/OLMo-2-0425-1B-Instruct"
+
+    # StableLM 2
+    STABLELM2_1_6B_CHAT = "stabilityai/stablelm-2-1_6b-chat"
 
 
 app = typer.Typer(name="model", help="Model Operations")
@@ -120,6 +139,7 @@ def score(
             help="The file containing the pipeline's specification",
         ),
     ],
+    q: Annotated[int, typer.Option("--q", help="The base model quantization used in llama serving, e.g. 4")],
     batch_size: Annotated[int, typer.Option(min=1, max=100, help="Number of source items to process per batch")] = 10,
 ) -> None:
     """
@@ -148,8 +168,7 @@ def score(
 
         meta = metrics.model_dump()
         meta.update({k.value: v for k, v in QUANTIZED_LABELS.items()})
-        meta["slug"] = slug
-
+        meta.update({"quantization": q, "slug": slug})
         with open(filename.parent / f"{filename.stem}-meta.json", "w") as f:
             json.dump(meta, f)
 

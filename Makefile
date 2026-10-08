@@ -1,3 +1,5 @@
+SHELL := /bin/sh
+
 # ====================================================================================
 # Variables
 
@@ -13,14 +15,9 @@ NORMALIZED_TAG = $(shell if [[ ${IMAGE_TAG} == v* ]]; then echo "$(shell echo $(
 APP_VERSION = $(shell if [ -z "${NORMALIZED_TAG}" ]; then echo dev-$(APP_COMMIT); else echo $(NORMALIZED_TAG) ; fi)
 
 ## General Configuration Variables
-# We don't need make's built-in rules.
-MAKEFLAGS     += --no-builtin-rules
-# Be pedantic about undefined variables.
-MAKEFLAGS     += --warn-undefined-variables
+
 # Set help as default target
 .DEFAULT_GOAL := help
-
-## Docker Variables
 
 # Docker executable
 DOCKER                  := $(shell which docker)
@@ -198,3 +195,20 @@ model-stage: ## stage MODEL=<base> (e.g. Qwen/Qwen2.5-0.5B-Instruct) into models
 data-extract:
 	tar -xzf data/teacher-verdict.jsonl.tar.json -C data/teacher-verdict.jsonl
 	tar -xzf data/evidence-retrieval.jsonl.tar.gz -C data/evidence-retrieval.jsonl
+
+.PHONY: run-experiments
+MODELS := \
+	Qwen/Qwen2.5-0.5B-Instruct \
+	Qwen/Qwen2.5-1.5B-Instruct \
+	HuggingFaceTB/SmolLM2-1.7B-Instruct \
+	allenai/OLMo-2-0425-1B-Instruct \
+	HuggingFaceTB/SmolLM2-135M-Instruct \
+	HuggingFaceTB/SmolLM2-360M-Instruct \
+	google/gemma-3-1b-it
+run-experiments:
+	@set -e; \
+	for model in $(MODELS); do \
+		echo "=== Scoring $$model ==="; \
+		$(MAKE) model-stage MODEL="$$model"; \
+		uv run app pipeline run pipelines/score-base-model.yaml; \
+	done

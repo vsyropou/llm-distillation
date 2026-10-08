@@ -38,7 +38,7 @@ def evaluate_file(path: Path) -> Metrics:
 
     _eval = [(s["metadata"]["Label"], s["metadata"]["is_true"]) for s in scored if s["metadata"]["Label"] is not None]
 
-    labels = [QUANTIZED_LABELS[x[0]] for x in _eval]
+    labels = [QUANTIZED_LABELS[x[0]] is True for x in _eval]
     verdicts = [x[1] == "true" for x in _eval]
 
     return evaluate(verdicts=verdicts, labels=labels)

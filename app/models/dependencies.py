@@ -1,6 +1,7 @@
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
+from typing import cast
 
 from app.models.functions import explain, predict
 from app.pipeline.config import create_pipeline_from_config
@@ -18,16 +19,16 @@ def _provider(
 
 
 def get_predict_base() -> Callable[[list[ModelRequest]], ModelResponse]:
-    return _provider(predict, "serve-base-model.yaml")
+    return cast(Callable[[list[ModelRequest]], ModelResponse], _provider(predict, "serve-base-model.yaml"))
 
 
 def get_predict_tuned() -> Callable[[list[ModelRequest]], ModelResponse]:
-    return _provider(predict, "serve-tuned-model.yaml")
+    return cast(Callable[[list[ModelRequest]], ModelResponse], _provider(predict, "serve-tuned-model.yaml"))
 
 
 def get_explain_base() -> Callable[[list[ModelRequest]], list[Explanation]]:
-    return _provider(explain, "serve-base-model.yaml")
+    return cast(Callable[[list[ModelRequest]], list[Explanation]], _provider(explain, "serve-base-model.yaml"))
 
 
 def get_explain_tuned() -> Callable[[list[ModelRequest]], list[Explanation]]:
-    return _provider(explain, "serve-tuned-model.yaml")
+    return cast(Callable[[list[ModelRequest]], list[Explanation]], _provider(explain, "serve-tuned-model.yaml"))
