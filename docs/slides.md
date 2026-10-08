@@ -14,7 +14,9 @@ style: |
     background-color: var(--satalia-bg);
     color: #fff;
     font-family: "wpp", "Helvetica Neue", "Inter", Arial, sans-serif;
+    justify-content: flex-start;
   }
+  h1, h2 { margin-top: 0.2em; }
   h1, h2 {
     color: var(--satalia-purple);
     font-weight: 500;
@@ -42,6 +44,7 @@ style: |
     background: transparent !important;
     color: #fff !important;
     border-color: rgba(155, 76, 255, 0.25) !important;
+    text-align: center !important;
   }
   thead th {
     background: rgba(155, 76, 255, 0.2) !important;
@@ -82,10 +85,10 @@ Given: A labeled dataset of (political) statements.
 Build: An **LLM** based fact checker.
 
 Deliverables:
+ 1.  Metadata and label treatment.
  1.  Prompt design.
- 2.  Metadata and label treatment.
- 3.  Explainability.
  4.  Cost of wrong decision.
+ 3.  Explainability.
  5.  Improves over base model.
 
 --- 
@@ -104,7 +107,6 @@ Deliverables:
 ---
 
 ## 1 · Data exploration and preparation
-
 Total data points: 9627
 Num features: 7
 Label cardinality: 6
@@ -128,8 +130,6 @@ Launch [streamlit](streamlit.md) for distributions
 ---
 
 ## 2 · Model Choice / Tunning @ 1w, 18GB ra, no GPU
-
-
 ```
 ROUND 0 — Zero-shot base models
 ┌─ 5 model configurations × {half-true → None | False} × quant {Q4 | Q8}
@@ -145,18 +145,51 @@ ROUND 0 — Zero-shot base models
 	Qwen2.5-0.5B-Instruct Qwen2.5-1.5B-Instruct, SmolLM2-1.7B-Instruct, OLMo-2-0425-1B-Instruct, SmolLM2-135M-Instruct,SmolLM2-360M-Instruct
 
 
-No cv hp tunning, see [../hyperparameters/base.yaml](../hyperparameters/base.yaml) for common set.
+No cv hp tunning, see [hyperparameters/base.yaml](../hyperparameters/base.yaml) for common set.
 
 
 ---
 
-## 4 · Experimentation
+## 3 · Prompts: [app/templates.py](../app/templates.py)
+Student (user):
+ - Input: [statement, subjects, context]
+ - Output: ["true", "false"]
+
+Teacher (user):
+- Inputs: [statement, speaker_name, context, evidence]
+- Output: [label, confidence, sufficient_evidence]
+
+
+Retrieval: [app/pipeline/transformers/retrieve.py](../app/pipeline/transformers/retrieve.py):
+ - Used brave `lll_context` [api](https://api-dashboard.search.brave.com/documentation/services/llm-context)
+ - Expcuded sources: ["politifact.com", "snopes.com", "factcheck.org"]
+ - Data in the repo: [data/evidence-retrieval.jsonl.tar.gz](../data/evidence-retrieval.jsonl.tar.gz) 
+
+
+---
+
+## 3 · Metrics: [app/models/functions.py:evaluate()](../app/models/functions.py.py)
+
+Consequences of misinformation may not manifest immediately
+
+
+| speaker | verdict | error | cost | KEY METRIC | scale | is_important
+|---|---|---|---|---|---|---|
+| 😈 | ❌ | FP (type I) | lier gets free | **precision** | capital punishment| ✅ |
+| 😇 | ❌ | FN (type II)| honest gets blamed | **recall** | cancer detection | ✅ |
+
+
+Need either balanced accuracy or f1score
+
+---
+
+## 4 · Experimentation Results
 
 ### ROUND 0
 
 | model | half_true | q | f1 | prec | rec |
 |---|---|---|---|---|---|
-| Qwen2.5-1.5B-Instruct | skip | Q4 | .474 | .423 | .540 |
+| Qwen2.5-1.5B-Instruct | skip | Q4 | .474 | .423 | **.540** |
 | SmolLM2-1.7B-Instruct | skip | Q4 | .468 | .400 | .563 |
 | SmolLM2-1.7B-Instruct | false | Q4 | .464 | .402 | .549 |
 | OLMo-2-0425-1B-Instruct | false | Q4 | .465 | .383 | .590 |
@@ -172,27 +205,98 @@ No cv hp tunning, see [../hyperparameters/base.yaml](../hyperparameters/base.yam
 
 ---
 
-### ROUND1 — learning curves (Qwen2.5-1.5B, base)
+
+### ROUND1 — learning curves (Qwen2.5-1.5B, lora)
 
 <div class="grid2x2">
   <figure>
-    <img src="images/learning-curves/Qwen2.5-1.5B-Instruct/base/train_loss.svg">
+    <img src="images/learning-curves/Qwen2.5-1.5B-Instruct/lora/train_loss.svg">
     <figcaption>train_loss</figcaption>
   </figure>
   <figure>
-    <img src="images/learning-curves/Qwen2.5-1.5B-Instruct/base/eval_loss.svg">
+    <img src="images/learning-curves/Qwen2.5-1.5B-Instruct/lora/eval_loss.svg">
     <figcaption>eval_loss</figcaption>
   </figure>
   <figure>
-    <img src="images/learning-curves/Qwen2.5-1.5B-Instruct/base/train_learning_rate.svg">
+    <img src="images/learning-curves/Qwen2.5-1.5B-Instruct/lora/train_learning_rate.svg">
     <figcaption>train_learning_rate</figcaption>
   </figure>
   <figure>
-    <img src="images/learning-curves/Qwen2.5-1.5B-Instruct/base/train_mean_token_accuracy.svg">
+    <img src="images/learning-curves/Qwen2.5-1.5B-Instruct/lora/train_mean_token_accuracy.svg">
     <figcaption>train_mean_token_accuracy</figcaption>
   </figure>
 </div>
 
+Achieved learning, see [tensorboard](tensorboard.md)
+
+---
+
+## 4 · Experimentation Results
+
+### FINAL
+
+--
+
+
+---
+
+## 4 · Explainability
+
+Choices:
+ - Nudge or alter tokens (subjective)
+ - Omit features from the context (subjective) ✅
+ - Ask the same llm (subjective)
+ - Rag another llm (objective)
+
+Needed to manipulate logits :grimacing: : [app/models/functions.py](../app/models/functions.py:confidence())
+
+
+---
+
+## 5 · Endpoints: [api docs](api-docs.md)
+
+[`ModelRequest`](../app/schemas.py) → [`ModelResponse`](../app/schemas.py)
+
+
+  ### /predict
+
+  ```json
+  Request:
+  [{
+    "statement": "The stimulus created 25 million jobs.",
+    "features": { "speaker_name": "B. Obama" },
+    "label": "half-true"
+  }]
+
+  Response:
+  {
+    "scores": [{ "is_true": false, "odds": 0.31, "softmax": 0.27 }],
+    "metrics": { "accuracy": 0.578, "precision": 0.519, "recall": 0.640, "f1_score": 0.573 },
+    "meta": {}
+  }
+```
+
+---
+
+## 5 · Endpoints: [api docs](api-docs.md)
+
+###   /explain
+```json
+  Request:
+  [{
+    "statement": "Unemployment is at a 40-year low.",
+    "features": { "speaker_name": "D. Trump", "subjects": "economy,jobs" }
+  }]
+
+  Response (original + per-feature deltas):
+  [{
+    "original": { "scores": [{ "is_true": true, "odds": 0.82, "softmax": 0.91 }] },
+    "feature_importance": [
+      { "name": "speaker_name", "score": { "is_true": false, "odds": 0.21, "softmax": 0.33 } },
+      { "name": "subjects",     "score": { "is_true": true,  "odds": 0.65, "softmax": 0.74 } }
+    ]
+  }]
+```
 ---
 
 ## 5 · Architecture
@@ -223,6 +327,15 @@ FastAPI + bearer auth · Kafka audit · Prometheus · OTel traces ·
 healthz / readyz · CI + tests + lint — all wired.
 
 Orchestration (Airflow / Kubeflow DAG) is the obvious gap.
+
+We delivred??
+
+Deliverables:
+ 1.  Metadata and label treatment.
+ 1.  Prompt design.
+ 4.  Cost of wrong decision.
+ 3.  Explainability.
+ 5.  Improves over base model.
 
 ---
 
@@ -263,3 +376,7 @@ Repo: [github.com/vsyropou/app](https://github.com/vsyropou/app)
 
 what i did not do and why
 i used ai here
+
+## 43 - Appendix
+
+here ar ehte papers are browserred through
