@@ -1,8 +1,3 @@
-"""Matplotlib chart builders — each returns a Figure for `st.pyplot`.
-
-`df` accepts a polars or pandas DataFrame; Series of either kind has `.tolist`.
-"""
-
 import matplotlib.pyplot as plt
 
 

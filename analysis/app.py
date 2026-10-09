@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import duckdb
+import polars as pl
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -116,7 +117,7 @@ PAIR_COLS = [
 PER_ROW = 3
 for i in range(0, len(PAIR_COLS), PER_ROW):
     for col, (label, name, exploded) in zip(st.columns(PER_ROW), PAIR_COLS[i : i + PER_ROW], strict=False):
-        get = queries.crosstab_exploded("Label", name) if exploded else queries.label_crosstab(name)
+        get = queries.crosstab_exploded("Label", name) if exploded else queries.crosstab("Label", name)
         df = get.pl()
         rows, cols, vals = _col(df, "col_value"), _col(df, "row_value"), _col(df, "n")
         col.pyplot(charts.heat(f"{label} × Label", rows, cols, vals, ordinal_cols=queries.ORDERED_LABELS))
@@ -141,8 +142,6 @@ with c1:
 st.header("Experiment runs")
 rows = _experiment_rows()
 if rows:
-    import polars as pl
-
     df = pl.DataFrame(rows)
     sorted_rows = sorted(rows, key=lambda r: r.get("f1_score") or -1, reverse=True)
     top3 = {id(r) for r in sorted_rows[:3]}

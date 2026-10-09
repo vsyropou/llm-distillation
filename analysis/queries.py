@@ -20,7 +20,6 @@ def set_source(path: Path) -> None:
         word_counts,
         crosstab,
         crosstab_exploded,
-        label_crosstab,
         contradicting_label_rows,
     ):
         fn.cache_clear()
@@ -105,12 +104,6 @@ def crosstab_exploded(col_a: str, col_b: str) -> duckdb.DuckDBPyRelation:
         GROUP BY 1, 2
         """
     )
-
-
-@cache
-def label_crosstab(col: str) -> duckdb.DuckDBPyRelation:
-    """Label vs col counts."""
-    return crosstab("Label", col)
 
 
 @cache
