@@ -3,6 +3,7 @@
 import json
 import re
 import sys
+from functools import cache
 from pathlib import Path
 
 import duckdb
@@ -19,84 +20,68 @@ from analysis.charts import _col  # noqa: E402
 EXPERIMENTS_DIR = ROOT / "experiments"
 TS_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?$")
 
+# Single (label, column, explode) table driving both the categorical bars and the pairwise heatmap.
+COLUMNS = [
+    ("Label", "Label", False),
+    ("Subject", "subjects", True),
+    ("Speaker", "speaker_name", False),
+    ("Speaker job", "speaker_job", False),
+    ("Speaker state", "speaker_state", False),
+    ("Affiliation", "speaker_affiliation", False),
+    ("Context", "statement_context", False),
+]
+PER_ROW = 3
 
+
+@cache
 def _experiment_rows():
-    """Score runs under experiments/<vendor>/<model>/<ts>/ as one row per (run, kind)."""
+    """One row per scored run under experiments/<vendor>/<model>/<ts>/score-{base|tuned}-model-meta.json."""
     rows = []
-    for vendor_dir in EXPERIMENTS_DIR.glob("*"):
-        if not vendor_dir.is_dir():
+    for meta_file in EXPERIMENTS_DIR.glob("*/*/*/score-*-model-meta.json"):
+        vendor, model, ts, fname = meta_file.relative_to(EXPERIMENTS_DIR).parts
+        if not TS_PATTERN.match(ts):
             continue
-        for model_dir in vendor_dir.glob("*"):
-            if not model_dir.is_dir():
-                continue
-            for run_dir in model_dir.glob("*"):
-                if not run_dir.is_dir() or not TS_PATTERN.match(run_dir.name):
-                    continue
-                for kind in ("base", "tuned"):
-                    meta_file = run_dir / f"score-{kind}-model-meta.json"
-                    if not meta_file.exists():
-                        continue
-                    meta = json.loads(meta_file.read_text())
-                    slug = meta.get("slug", f"{vendor_dir.name}/{model_dir.name}")
-                    model = slug.split("/")[-1]
-                    run_at = run_dir.name.split(".")[0]
-                    rows.append(
-                        {
-                            "model": model,
-                            "kind": kind,
-                            "run_at": run_at,
-                            "accuracy": round(meta["accuracy"], 4) if meta.get("accuracy") is not None else None,
-                            "precision": round(meta["precision"], 4) if meta.get("precision") is not None else None,
-                            "recall": round(meta["recall"], 4) if meta.get("recall") is not None else None,
-                            "f1_score": round(meta["f1_score"], 4) if meta.get("f1_score") is not None else None,
-                            "half_true": {True: "true", False: "false", None: "skip"}[meta.get("half-true")],
-                            "quantization": meta.get("quantization"),
-                            "threshold": meta.get("threshold"),
-                        }
-                    )
+        meta = json.loads(meta_file.read_text())
+        row = {
+            "model": meta.get("slug", f"{vendor}/{model}").split("/")[-1],
+            "kind": fname.split("-")[1],  # base|tuned
+            "run_at": ts.split(".")[0],
+            "half_true": {True: "true", False: "false", None: "skip"}[meta.get("half-true")],
+            "quantization": meta.get("quantization"),
+            "threshold": meta.get("threshold"),
+        }
+        for k in ("accuracy", "precision", "recall", "f1_score", "threshold"):
+            v = meta.get(k)
+            row[k] = round(v, 4) if v is not None else None
+        rows.append(row)
     rows.sort(key=lambda r: r.get("f1_score") or -1, reverse=True)
     return rows
 
 
-DATA_DIR = Path("data")
-SUPPORTED = {".csv", ".jsonl"}
-files = sorted([p for p in DATA_DIR.iterdir() if p.suffix in SUPPORTED])
+DATA_FILE = ROOT / "data" / "data.csv"
 
 st.set_page_config(layout="wide")
 st.title("Labeled statement analysis")
 
-choice = st.sidebar.selectbox("Source", [p.name for p in files])
-queries.set_source(DATA_DIR / choice)
-
 st.header("SQL explorer")
 sql = st.text_area("Query the `data` view", value="SELECT * FROM data LIMIT 10", height=120)
 if st.button("Run"):
+    con = duckdb.connect()
     try:
-        con = duckdb.connect()
-        con.execute(f"CREATE VIEW data AS {queries._view_sql(queries._SOURCE)}")
+        con.execute(f"CREATE VIEW data AS {queries._view_sql(DATA_FILE)}")
         st.dataframe(con.execute(sql).pl())
     except duckdb.Error as e:
         st.error(str(e))
 
-ANALYSES = [
-    ("Label", queries.counts("Label")),
-    ("Subject", queries.counts_exploded("subjects")),
-    ("Speaker", queries.counts("speaker_name")),
-    ("Speaker job", queries.counts("speaker_job")),
-    ("Speaker state", queries.counts("speaker_state")),
-    ("Affiliation", queries.counts("speaker_affiliation")),
-    ("Context", queries.counts("statement_context")),
-]
-
-PER_ROW = 3
-for i in range(0, len(ANALYSES), PER_ROW):
-    for col, (label, rel) in zip(st.columns(PER_ROW), ANALYSES[i : i + PER_ROW], strict=False):
+for i in range(0, len(COLUMNS), PER_ROW):
+    for col, (label, name, explode) in zip(st.columns(PER_ROW), COLUMNS[i : i + PER_ROW], strict=False):
+        rel = queries.counts_exploded(name) if explode else queries.counts(name)
         df = rel.pl()
         col.subheader(f"{label} (count={len(df)})")
         col.pyplot(charts.barh(label, df))
 
 words = queries.word_counts().pl()["words"].to_list()
-col1, _col2 = st.columns([1.15, 5])
+col1, _ = st.columns([1.15, 5])
 col1.header("Statement word count")
 col1.pyplot(charts.hist("Statement word counts", words))
 
@@ -106,27 +91,27 @@ st.metric("rows", len(conflict))
 st.dataframe(conflict)
 
 st.header("Pairwise: Label × categorical")
-PAIR_COLS = [
-    ("Subject", "subjects", True),
-    ("Speaker", "speaker_name", False),
-    ("Speaker job", "speaker_job", False),
-    ("Speaker state", "speaker_state", False),
-    ("Affiliation", "speaker_affiliation", False),
-    ("Context", "statement_context", False),
-]
-PER_ROW = 3
-for i in range(0, len(PAIR_COLS), PER_ROW):
-    for col, (label, name, exploded) in zip(st.columns(PER_ROW), PAIR_COLS[i : i + PER_ROW], strict=False):
-        get = queries.crosstab_exploded("Label", name) if exploded else queries.crosstab("Label", name)
+pair_cols = [c for c in COLUMNS if c[1] != "Label"]
+for i in range(0, len(pair_cols), PER_ROW):
+    for col, (label, name, explode) in zip(st.columns(PER_ROW), pair_cols[i : i + PER_ROW], strict=False):
+        get = queries.crosstab_exploded("Label", name) if explode else queries.crosstab("Label", name)
         df = get.pl()
-        rows, cols, vals = _col(df, "col_value"), _col(df, "row_value"), _col(df, "n")
-        col.pyplot(charts.heat(f"{label} × Label", rows, cols, vals, ordinal_cols=queries.ORDERED_LABELS))
+        col.pyplot(
+            charts.heat(
+                f"{label} × Label",
+                _col(df, "col_value"),
+                _col(df, "row_value"),
+                _col(df, "n"),
+                ordinal_cols=queries.ORDERED_LABELS,
+            )
+        )
 
 st.header("Custom pair")
-c1, _c2 = st.columns([1, 1])
+c1, _ = st.columns([1, 1])
 with c1:
-    col_a_sel = st.selectbox("rows", [c[1] for c in PAIR_COLS] + ["Label"])
-    col_b_sel = st.selectbox("cols", [c[1] for c in PAIR_COLS] + ["Label"])
+    choices = [c[1] for c in COLUMNS]
+    col_a_sel = st.selectbox("rows", choices)
+    col_b_sel = st.selectbox("cols", choices)
     df = queries.crosstab(col_a_sel, col_b_sel).pl()
     st.pyplot(
         charts.heat(
@@ -142,39 +127,20 @@ with c1:
 st.header("Experiment runs")
 rows = _experiment_rows()
 if rows:
-    df = pl.DataFrame(rows)
-    sorted_rows = sorted(rows, key=lambda r: r.get("f1_score") or -1, reverse=True)
-    top3 = {id(r) for r in sorted_rows[:3]}
-    best = id(sorted_rows[0]) if sorted_rows else None
-
-    def highlight(row):
-        if id(row) == best:
-            return ["background-color: #ffd5d5; font-weight: bold"] * len(row)
-        if id(row) in top3:
-            return ["background-color: #ffd5d5"] * len(row)
-        return [""] * len(row)
-
-    def emphasize_f1(col):
-        return ["font-weight: bold"] * len(col)
-
-    styled = (
-        df.to_pandas()
-        .style.apply(highlight, axis=1)
-        .apply(emphasize_f1, subset=["f1_score"], axis=0)
-        .format("{:.4f}", subset=["accuracy", "precision", "recall", "f1_score"])
-    )
+    df = pl.DataFrame(rows).to_pandas()
+    styled = df.style.format("{:.4f}", subset=["accuracy", "precision", "recall", "f1_score", "threshold"])
     st.dataframe(styled, width="stretch")
+
+    thresholds = [r for r in rows if r.get("threshold") is not None]
+    st.header("AUCPR")
+    points = [
+        (r["recall"], r["precision"], f"thr={r['threshold']}")
+        for r in thresholds
+        if r.get("recall") is not None and r.get("precision") is not None
+    ]
+    if points:
+        st.pyplot(charts.pr_scatter(thresholds[0]["model"], points), width="content")
+    else:
+        st.caption("No scored runs with a threshold found under experiments/")
 else:
     st.caption("No scored runs found under experiments/")
-
-st.header("AUCPR")
-points = [
-    (r["recall"], r["precision"], f"thr={r['threshold']}")
-    for r in _experiment_rows()
-    if r.get("threshold") is not None and r.get("recall") is not None and r.get("precision") is not None
-]
-if points:
-    slugs = {r["model"] for r in _experiment_rows() if r.get("threshold") is not None}
-    st.pyplot(charts.pr_scatter(next(iter(slugs), "AUCPR"), points), width="content")
-else:
-    st.caption("No scored runs with a threshold found under experiments/")

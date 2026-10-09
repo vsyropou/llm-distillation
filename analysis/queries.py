@@ -7,22 +7,7 @@ import duckdb
 
 ORDERED_LABELS = ["extremely-false", "false", "barely-true", "half-true", "mostly-true", "true"]
 
-_SOURCE = Path(__file__).parent.parent / "data" / "data.csv"
-
-
-def set_source(path: Path) -> None:
-    """Re-point the view and bust all `@cache` query results."""
-    global _SOURCE
-    _SOURCE = path
-    for fn in (
-        counts,
-        counts_exploded,
-        word_counts,
-        crosstab,
-        crosstab_exploded,
-        contradicting_label_rows,
-    ):
-        fn.cache_clear()
+SOURCE = Path(__file__).parent.parent / "data" / "data.csv"
 
 
 def _view_sql(path: Path) -> str:
@@ -49,9 +34,9 @@ def _view_sql(path: Path) -> str:
 
 
 def _con() -> duckdb.DuckDBPyConnection:
-    """Fresh DuckDB connection with `data` view pointing at the current _SOURCE."""
+    """Fresh DuckDB connection with `data` view pointing at the SOURCE csv."""
     con = duckdb.connect()
-    con.execute(f"CREATE OR REPLACE VIEW data AS {_view_sql(_SOURCE)}")
+    con.execute(f"CREATE OR REPLACE VIEW data AS {_view_sql(SOURCE)}")
     return con
 
 
