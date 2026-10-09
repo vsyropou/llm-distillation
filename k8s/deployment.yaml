@@ -58,7 +58,7 @@ spec:
       volumes:
         - name: models
           hostPath:
-            path: /Users/vsyropou/Documents/appl/ass/satalia/app/models
+            path: ../app/models
             type: Directory
 ---
 apiVersion: v1
