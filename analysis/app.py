@@ -50,6 +50,7 @@ def _experiment_rows():
                             "f1_score": round(meta["f1_score"], 4) if meta.get("f1_score") is not None else None,
                             "half_true": {True: "true", False: "false", None: "skip"}[meta.get("half-true")],
                             "quantization": meta.get("quantization"),
+                            "threshold": meta.get("threshold"),
                         }
                     )
     rows.sort(key=lambda r: r.get("f1_score") or -1, reverse=True)
@@ -166,3 +167,15 @@ if rows:
     st.dataframe(styled, width="stretch")
 else:
     st.caption("No scored runs found under experiments/")
+
+st.header("AUCPR")
+points = [
+    (r["recall"], r["precision"], f"thr={r['threshold']}")
+    for r in _experiment_rows()
+    if r.get("threshold") is not None and r.get("recall") is not None and r.get("precision") is not None
+]
+if points:
+    slugs = {r["model"] for r in _experiment_rows() if r.get("threshold") is not None}
+    st.pyplot(charts.pr_scatter(next(iter(slugs), "AUCPR"), points), width="content")
+else:
+    st.caption("No scored runs with a threshold found under experiments/")

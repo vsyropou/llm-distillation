@@ -38,6 +38,26 @@ def hist(title: str, series, bins: int = 40) -> plt.Figure:
     return fig
 
 
+def pr_scatter(title: str, points: list[tuple[float, float, str]]) -> plt.Figure:
+    """Scatter of (recall, precision) points — one per run."""
+    fig, ax = plt.subplots(figsize=(3.5, 3.5))
+    ax.axhline(0.4425, linestyle="--", color="gray", alpha=0.5)
+    for recall, precision, label in points:
+        ax.scatter(recall, precision, label=label, s=20)
+    ticks = [0.25, 0.5, 0.75, 1.0]
+    ax.set_xticks(ticks)
+    ax.set_yticks(ticks)
+    ax.set_xlim(0.25, 1)
+    ax.set_ylim(0.25, 1)
+    ax.set_aspect("equal")
+    ax.set_xlabel("Recall")
+    ax.set_ylabel("Precision")
+    ax.set_title(title)
+    ax.legend(fontsize="small")
+    fig.tight_layout()
+    return fig
+
+
 def heat(
     title: str,
     rows,
