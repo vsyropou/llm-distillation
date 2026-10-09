@@ -1,4 +1,8 @@
-# app
+<p align="center">
+  <img src="docs/images/Steampunk Veritas_ Justice in Bronze.png" alt="Veritas">
+</p>
+
+# Veritas
 
 An LLM-based fact-checker: Base and LoRA-fine-tuned variant are served via llama.cpp served via FastAPI.
 
