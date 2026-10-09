@@ -1,6 +1,6 @@
 # app
 
-An LLM-based fact-checker: a base **Qwen2.5-0.5B-Instruct** and a LoRA-fine-tuned variant are served via llama.cpp (OpenAI-compatible endpoints) and compared on a held-out test split. A FastAPI surface wraps the same pipeline used for offline prep/tuning/scoring. Kafka audit, Prometheus, OTel, Sentry, k8s-ready probes included.
+An LLM-based fact-checker: Base and LoRA-fine-tuned variant are served via llama.cpp served via FastAPI.
 
 ## Install & configure
 
@@ -9,6 +9,7 @@ Prerequisites:
 - Python ≥ 3.13
 - [uv](https://docs.astral.sh/uv/) — package/dependency manager (`curl -LsSf https://astral.sh/uv/install.sh | sh`)
 - [Docker](https://www.docker.com/get-started) + the compose plugin
+- (Optional) [Node.js](https://nodejs.org/en/download) for the presentation material.
 
 Setup:
 
@@ -21,20 +22,21 @@ Setup:
 
 ## Run
 
-All Python goes through `uv run …`.
+All Python goes through `uv run app ...`.
 
 ### Offline data & tuning
 
 | Task                        | Command                                                                                                                                   | Output                                                                  |
 |-----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
 | Cleaning                    | `uv run app pipeline run` [`pipelines/data-preparation.yaml`](pipelines/data-preparation.yaml)                                            | `data/data-preparation.jsonl`                                           |
-| Tuning prep (SFT splits)    | `uv run app pipeline run` [`pipelines/prepare-sft.yaml`](pipelines/prepare-sft.yaml)                                                      | `data/prepare-sft.jsonl` (`stratified` 80/10/10, `verdict-prompt` chat) |
+| Tuning prep    | `uv run app pipeline run` [`pipelines/prepare-sft.yaml`](pipelines/prepare-sft.yaml)                                                      | `data/prepare-sft.jsonl` |
 | Fetch base GGUFs            | `make model-download` (→ [`scripts/model-download.sh`](scripts/model-download.sh))                                                        | `models/base/<hf-id>/`                                                  |
-| Tune (LoRA SFT)             | `uv run app model tune Qwen/Qwen2.5-0.5B-Instruct --data data/prepare-sft.jsonl` (→ [`app/cli/model.py`](app/cli/model.py))                 | `models/tuned/<vendor>/<slug>/<ts>/adapter*` + `metrics.json`           |
-| Convert & stage             | `make model-convert` / `make model-stage MODEL=…` (→ [`Makefile`](Makefile))                                                            | `models/live/{base,tuned}/` + llama services restarted                  |
+| Tune             | `uv run app model tune Qwen/Qwen2.5-0.5B-Instruct --data data/prepare-sft.jsonl` (→ [`app/cli/model.py`](app/cli/model.py))                 | `models/tuned/<vendor>/<slug>/<ts>/adapter*` + `metrics.json`           |
+| Convert                     | `make model-convert` (→ [`Makefile`](Makefile))                                                                                         | `models/live/{base,tuned}/adapter.gguf`                                 |
+| Stage                       | `make model-stage MODEL=…` (→ [`Makefile`](Makefile))                                                                                   | `models/live/{base,tuned}/` + llama services restarted                  |
 | Score base                  | `uv run app model score` [`pipelines/score-base-model.yaml`](pipelines/score-base-model.yaml) `--model Qwen/Qwen2.5-0.5B-Instruct`          | `data/score-base-model/<model>/<ts>/score-base-model.jsonl`             |
-| Score tuned                 | `uv run app model score` [`pipelines/score-tuned-model.yaml`](pipelines/score-tuned-model.yaml) `--model Qwen/Qwen2.5-0.5B-Instruct`        | `data/score-tuned-model/<model>/<ts>/score-tuned-model.jsonl`           |
-| Visualisation               | `uv run streamlit run` [`analysis/app.py`](analysis/app.py)                                                                               | EDA + base-vs-tuned comparison                                          |
+| Score tuned                 | `uv run app model score` [`pipelines/score-tuned-model.yaml`](pipelines/score-tuned-model.yaml) `--model Qwen/Qwen2.5-0.5B-Instruct --q 4`        | `data/score-tuned-model/<model>/<ts>/score-tuned-model.jsonl`          |
+| Visualisation               | `uv run streamlit run` [`analysis/app.py`](analysis/app.py)                                                                               |                                           |
 
 Teacher-distillation variant (uses `{{ teacher_* }}` templating, env `MODEL_TEACHER_*`):
 
@@ -44,7 +46,7 @@ Teacher-distillation variant (uses `{{ teacher_* }}` templating, env `MODEL_TEAC
 | Teacher labels              | `uv run app pipeline run` [`pipelines/teacher-verdict.yaml`](pipelines/teacher-verdict.yaml)                                         | `data/teacher-verdict.jsonl` (6-point rubric + confidence + `evidence_sufficient`) |
 | Teacher SFT prep            | `uv run app pipeline run` [`pipelines/prepare-teacher-sft.yaml`](pipelines/prepare-teacher-sft.yaml)                                 | `data/prepare-teacher-sft.jsonl` (binary, gated by `evidence_sufficient` + confidence threshold) |
 
-Tuning params in `hyperparameters/base.yaml`.
+Tuning params in [`hyperparameters/base.yaml`](hyperparameters/base.yaml).
 
 ### API
 
@@ -55,11 +57,14 @@ make start-develop  # attached, rebuilds on code changes
 
 App on `localhost:3000`. Swagger UI: <http://localhost:3000/app/docs> · ReDoc: <http://localhost:3000/app/redoc>.
 
-llama.cpp backends: base on host `11434`, tuned on host `8081`.
+`llama.cpp` backends: base on port `11434`, tuned on host `8081`.
 
+Endpoints:
 - `POST /api/v1/base/predict` — score with base model
 - `POST /api/v1/tuned/predict` — score with tuned model
-- `POST /api/v1/{base,tuned}/explain` — feature-importance (swap unknown)
+- `POST /api/v1/base/explain` — feature-importance
+- `POST /api/v1/tuned/explain` — feature-importance
+
 - `GET /healthz` · `/readyz` — k8s probes (Kafka + llama.cpp)
 - `GET /metrics` — Prometheus exporter
 
@@ -110,7 +115,36 @@ scripts/        model-download/convert/stage sh + smoke predict
 k8s/            deployment.yaml
 ```
 
+## Configuration
+
+All runtime config resolves in [`app/config.py`](app/config.py) via [pydantic-settings](https://docs.pydantic.dev/latest/concepts/pydantic_settings/).
+
+### Local (minimum)
+
+Defaults cover everything; a single line is enough:
+
+```bash
+echo "ENVIRONMENT=local" > .env
+```
+
+`local`/`test` → `LocalConfig`.
+
+### Production
+
+`ENVIRONMENT=live` → `LiveConfig`. 
+
+| Key | Example |
+|---|---|
+| `ENVIRONMENT` | `live` |
+| `KAFKA_BROKERS` / `KAFKA_SASL_USERNAME` / `KAFKA_SASL_PASSWORD` | `broker:9092` / SASL creds |
+| `SENTRY_DSN` | `https://…@sentry.io/…` |
+| `OTEL_ENDPOINT` | `http://otel-collector:4318/v1/traces` |
+| `MODEL_MODEL` / `MODEL_TUNED_MODEL` / `MODEL_BASE_URL` / `MODEL_TUNED_BASE_URL` | GGUF paths + serving endpoints |
+
 ## Architecture
+
+The serving surface reuses the same `Pipeline` mechanism as offline prep — one pipeline for both.
+
 
 ```
                     ┌──────────────────────────┐
@@ -159,4 +193,39 @@ k8s/            deployment.yaml
                 Kafka audit · Prometheus /metrics · OTel traces · Sentry
 ```
 
-The serving surface reuses the same `Pipeline` mechanism as offline prep — one pipeline for both.
+## Analysis
+
+Data preparation and experimentation visuals can be found in
+[`analysis/app.py`](analysis/app.py) as a [Streamlit](https://streamlit.io/) app. This code is mainly claude generated. To host the stramlit app do:
+
+```bash
+uv run streamlit run analysis/app.py
+```
+
+You will find basic feature plots, pairwise feature comparisons and an interactive sql prompt. Also the experimentation results are visualized there.
+
+## Training visualization
+
+LoRA training runs log to TensorBoard (wired via `report_to: [tensorboard]` in [`hyperparameters/base.yaml`](hyperparameters/base.yaml)), events land under `docs/runs/<model>/<run>/`, e.g. `models/tuned/Qwen/Qwen2.5-1.5B-Instruct/2026-10-09T05:09:24.980960/runs`:
+
+```bash
+uv run tensorboard --logdir docs/runs
+```
+
+Tensoroboard is hosted at `http://localhost:6006`.
+
+
+
+## Presentation
+
+The slides in [`docs/slides.md`](docs/slides.md) are rendered with [Marp](https://marp.app/) (Markdown → presentation framework, runs on Node).
+
+```bash
+# Live preview (serves + reloads on save — omit --watch for one-shot HTML output)
+npx @marp-team/marp-cli --watch docs/slides.md
+
+# Export to PDF (--allow-local-files bundles local images under docs/)
+npx @marp-team/marp-cli docs/slides.md --pdf --allow-local-files -o docs/slides.pdf
+```
+
+The committed [`docs/slides.html`](docs/slides.html) also opens directly in a browser.
