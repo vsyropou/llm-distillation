@@ -17,7 +17,9 @@ class TestEvaluate:
         metrics = evaluate(verdicts, labels)
 
         ## THEN: all metrics are 1.0
-        assert metrics == Metrics(accuracy=1.0, precision=1.0, recall=1.0, f1_score=1.0)
+        assert metrics == Metrics(
+            accuracy=1.0, precision=1.0, recall=1.0, f1_score=1.0, tp=2, tn=1, fp=0, fn=0
+        )
 
     def test_mixed_outcomes(self) -> None:
         ## GIVEN: 1 TP, 1 FP, 1 FN across 4 verdicts

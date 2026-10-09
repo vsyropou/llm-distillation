@@ -23,12 +23,13 @@ def evaluate(verdicts: list[bool], labels: list[bool]) -> Metrics:
     tp = sum(1 for v, y in zip(verdicts, labels, strict=True) if v and y)
     fp = sum(1 for v, y in zip(verdicts, labels, strict=True) if v and not y)
     fn = sum(1 for v, y in zip(verdicts, labels, strict=True) if not v and y)
+    tn = sum(1 for v, y in zip(verdicts, labels, strict=True) if not v and not y)
     precision = tp / (tp + fp) if tp + fp else 0.0
     recall = tp / (tp + fn) if tp + fn else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
     accuracy = sum(1 for v, y in zip(verdicts, labels, strict=True) if v == (y is True)) / len(labels)
 
-    return Metrics(accuracy=accuracy, precision=precision, recall=recall, f1_score=f1)
+    return Metrics(accuracy=accuracy, precision=precision, recall=recall, f1_score=f1, tp=tp, tn=tn, fp=fp, fn=fn)
 
 
 def evaluate_file(path: Path) -> Metrics:

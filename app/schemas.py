@@ -87,6 +87,10 @@ class Metrics(CustomModel):
     precision: float = Field(description="The precision of the evaluation.", ge=0, le=1)
     recall: float = Field(description="The recall of the evaluation.", ge=0, le=1)
     f1_score: float = Field(description="The F1 score of the evaluation.", ge=0, le=1)
+    tp: int = Field(description="True positives", ge=0)
+    tn: int = Field(description="True negatives", ge=0)
+    fp: int = Field(description="False positives", ge=0)
+    fn: int = Field(description="False negatives", ge=0)
 
 
 class ModelResponse(CustomModel):

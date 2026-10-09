@@ -36,7 +36,15 @@ All Python goes through `uv run …`.
 | Score tuned                 | `uv run app model score` [`pipelines/score-tuned-model.yaml`](pipelines/score-tuned-model.yaml) `--model Qwen/Qwen2.5-0.5B-Instruct`        | `data/score-tuned-model/<model>/<ts>/score-tuned-model.jsonl`           |
 | Visualisation               | `uv run streamlit run` [`analysis/app.py`](analysis/app.py)                                                                               | EDA + base-vs-tuned comparison                                          |
 
-Pipelines, transformers, sources, sampler live under `docs/pipeline.md`. Tuning params in `hyperparameters/base.yaml`.
+Teacher-distillation variant (uses `{{ teacher_* }}` templating, env `MODEL_TEACHER_*`):
+
+| Task                        | Command                                                                                                                              | Output                                       |
+|-----------------------------|--------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------|
+| Retrieval                   | `uv run app pipeline run` [`pipelines/evidence-retrieval.yaml`](pipelines/evidence-retrieval.yaml)                                   | `data/evidence-retrieval.jsonl`              |
+| Teacher labels              | `uv run app pipeline run` [`pipelines/teacher-verdict.yaml`](pipelines/teacher-verdict.yaml)                                         | `data/teacher-verdict.jsonl` (6-point rubric + confidence + `evidence_sufficient`) |
+| Teacher SFT prep            | `uv run app pipeline run` [`pipelines/prepare-teacher-sft.yaml`](pipelines/prepare-teacher-sft.yaml)                                 | `data/prepare-teacher-sft.jsonl` (binary, gated by `evidence_sufficient` + confidence threshold) |
+
+Tuning params in `hyperparameters/base.yaml`.
 
 ### API
 
@@ -97,7 +105,7 @@ models/         base/<hf-id>/, tuned/<vendor>/<slug>/<ts>/, live/{base,tuned}/
 pipelines/      YAML specs (data-prep, prepare-sft, score-{base,tuned})
 hyperparameters/ LoRA + SFT params
 docker/         compose files
-docs/           pipeline.md (deep dive)
+docs/           slides, api/model notes
 scripts/        model-download/convert/stage sh + smoke predict
 k8s/            deployment.yaml
 ```
@@ -151,4 +159,4 @@ k8s/            deployment.yaml
                 Kafka audit · Prometheus /metrics · OTel traces · Sentry
 ```
 
-The serving surface reuses the same `Pipeline` mechanism as offline prep — one pipeline for both. Deep dive in [`docs/pipeline.md`](docs/pipeline.md).
+The serving surface reuses the same `Pipeline` mechanism as offline prep — one pipeline for both.
