@@ -1,0 +1,1 @@
+{"accuracy": 0.6997389033942559, "precision": 0.7242798353909465, "recall": 0.5191740412979351, "f1_score": 0.604810996563574, "tp": 176, "tn": 360, "fp": 67, "fn": 163, "true": true, "mostly-true": true, "half-true": null, "barely-true": false, "false": false, "extremely-false": false, "quantization": 4, "slug": "Qwen/Qwen2.5-1.5B-Instruct", "threshold": 0.7}
