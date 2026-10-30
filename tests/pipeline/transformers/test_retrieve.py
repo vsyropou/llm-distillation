@@ -2,10 +2,10 @@
 
 from pytest_httpserver import HTTPServer
 
-from app.compose.transform.clients.base import SearchClientConfig
-from app.compose.transform.clients.search import BraveClient
 from app.compose.transform.retrieve import RetrievalTransformer
-from app.schemas import Document
+from app.schemas import DataPoint
+from app.search.base import SearchClientConfig
+from app.search.search import BraveClient
 
 
 class TestBraveClient:
@@ -42,14 +42,15 @@ class TestRetrievalTransformer:
             }
         )
         cfg = SearchClientConfig(api_key="k", url=httpserver.url_for("/res/v1/llm/context"))
-        t = RetrievalTransformer(search=cfg)
+        t = RetrievalTransformer(search=cfg, blocked_domains=["snopes.com"])
 
         ## WHEN: transform runs
-        doc = Document(source="stmt", metadata={"speaker_name": "Somebody"})
-        out = t.transform(doc)
+        p = DataPoint(features={"statement": "stmt", "speaker": "Somebody"}, metadata={})
+        out = t.transform(p)
 
         ## THEN: query built, blocked domain filtered from evidence
-        retrieval = out[0].metadata["retrieval"]
-        assert retrieval["query"] == "Somebody stmt"
-        assert "https://ok.com/a" in retrieval["evidence"]
-        assert "snopes.com" not in retrieval["evidence"]
+        retrieval = out[0].metadata.retrieval
+        assert retrieval is not None
+        assert retrieval.query == "Somebody stmt"
+        assert "https://ok.com/a" in retrieval.evidence
+        assert "snopes.com" not in retrieval.evidence

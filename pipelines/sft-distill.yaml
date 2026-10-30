@@ -8,6 +8,17 @@ source:
     max_rows: 2
 
 transformers:
+  - type: map
+    params:
+      fields:
+        label:
+          0: extremely-false
+          1: "false"
+          2: barely-true
+          3: half-true
+          4: mostly-true
+          5: "true"
+
   - type: drop_nulls
     params:
       fields: [label]

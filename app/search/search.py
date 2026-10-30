@@ -2,10 +2,8 @@ from typing import Any, cast
 
 import httpx
 
-from app.compose.transform.clients.base import SearchClient
 
-
-class BraveClient(SearchClient):
+class BraveClient:
     """Client for the Brave Search grounding API."""
 
     def __init__(self, api_key: str, url: str, timeout: int = 30):

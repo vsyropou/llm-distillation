@@ -6,7 +6,7 @@ from jinja2 import Environment, Template, TemplateError
 from pydantic import Field, field_validator, model_validator
 
 from app.compose.transform.interface import ITransformer
-from app.llms.factory import build_client
+from app.llms.openai_compatible import OpenAICompatibleModel
 from app.llms.schemas import ChatCompletionMessage, LLMConfig
 from app.schemas import DataPoint
 from app.templates import Prompts
@@ -88,7 +88,14 @@ class LLMTransformer(ITransformer):
                 raise ValueError(f"Invalid Jinja2 template in prompt template: {e}")
 
         # Build LLM client
-        self._client = build_client(self.model)
+        self._client = OpenAICompatibleModel(
+            api_key=self.model.api_key or "",
+            model_name=self.model.model,
+            base_url=self.model.base_url,
+            timeout=self.model.timeout,
+            chat_completions_path=self.model.chat_completions_path,
+            completion_url=self.model.completion_url,
+        )
         return self
 
     def transform(self, p: DataPoint) -> list[DataPoint]:

@@ -3,9 +3,9 @@
 import pytest
 from pytest_httpserver import HTTPServer
 
-from app.llms.schemas import OpenAICompatibleConfig
 from app.compose.transform.llm import LLMTransformer
-from app.schemas import Document
+from app.llms.schemas import OpenAICompatibleConfig
+from app.schemas import DataPoint
 from app.templates import Prompts
 
 
@@ -14,52 +14,42 @@ def cfg(httpserver: HTTPServer):
     return OpenAICompatibleConfig(model="m", base_url=httpserver.url_for(""), api_key="k")
 
 
+@pytest.fixture
+def point():
+    return DataPoint(features={"statement": "orig", "label": "true"}, metadata={})
+
+
 class TestLLMTransformer:
-    def test_transform_replaces_source_by_default(self, httpserver: HTTPServer, cfg):
-        ## GIVEN: LLM endpoint returns a completion
+    def test_transform_merges_dict_into_metadata(self, httpserver: HTTPServer, cfg, point):
+        ## GIVEN: LLM endpoint returns a JSON dict under a response_format
         httpserver.expect_request("/v1/chat/completions", method="POST").respond_with_json(
-            {"choices": [{"message": {"content": "new text"}}]}
-        )
-        t = LLMTransformer(model=cfg, model_role=Prompts.student)
-
-        ## WHEN: transform runs
-        out = t.transform(Document(source="orig", metadata={"m": 1}))
-
-        ## THEN: source is replaced, metadata untouched
-        assert out[0].source == "new text"
-        assert out[0].metadata == {"m": 1}
-
-    def test_transform_metadata_target_merges_dict(self, httpserver: HTTPServer, cfg):
-        ## GIVEN: LLM endpoint returns a JSON dict
-        httpserver.expect_request("/v1/chat/completions", method="POST").respond_with_json(
-            {"choices": [{"message": {"content": '{"verdict": "true"}'}}]}
+            {"choices": [{"message": {"content": '{"verdict": true}'}}]}
         )
         t = LLMTransformer(
             model=cfg,
             model_role=Prompts.student,
-            target="metadata",
             response_format={"json_schema": {"schema": {"type": "object"}}},
         )
 
         ## WHEN: transform runs
-        out = t.transform(Document(source="orig", metadata={"m": 1}))
+        out = t.transform(point)
 
-        ## THEN: source kept, dict merged into metadata
-        assert out[0].source == "orig"
-        assert out[0].metadata["verdict"] == "true"
+        ## THEN: dict merged into metadata, features untouched
+        assert out[0].metadata.verdict is True
+        assert out[0].features == point.features
 
-    def test_transform_uses_output_key(self, httpserver: HTTPServer, cfg):
-        ## GIVEN: LLM endpoint returns non-dict text with output_key set
+    def test_transform_scalar_lands_in_llm_output(self, httpserver: HTTPServer, cfg, point):
+        ## GIVEN: LLM endpoint returns plain text (no response_format)
         httpserver.expect_request("/v1/chat/completions", method="POST").respond_with_json(
             {"choices": [{"message": {"content": "not a dict"}}]}
         )
-        t = LLMTransformer(model=cfg, model_role=Prompts.student, target="metadata", output_key="out")
+        t = LLMTransformer(model=cfg, model_role=Prompts.student)
 
         ## WHEN: transform runs
-        out = t.transform(Document(source="orig", metadata={"m": 1}))
+        out = t.transform(point)
 
-        ## THEN: raw value stored under output_key
-        assert out[0].metadata["out"] == "not a dict"
+        ## THEN: raw text stored under llm_output
+        assert out[0].metadata.llm_output == "not a dict"
 
     def test_response_format_validation_rejects_invalid(self, cfg):
         ## GIVEN: a config

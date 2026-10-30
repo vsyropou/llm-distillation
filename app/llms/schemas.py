@@ -1,16 +1,10 @@
 from typing import Literal
 
 from jinja2 import Template, TemplateError
-from pydantic import BaseModel, Field, model_validator
+from pydantic import Field, model_validator
 
 from app.config import get_environment_config
 from app.schemas import CustomModel
-
-
-class EnvVar(BaseModel):
-    """Marker for a config value to be read from the named environment variable."""
-
-    envvar: str = Field(description="The name of the environment variable to use")
 
 
 class OpenAICompatibleConfig(CustomModel):
@@ -18,7 +12,7 @@ class OpenAICompatibleConfig(CustomModel):
 
     provider: Literal["openai-compatible"] = "openai-compatible"
     model: str = Field(description="The name of the model")
-    api_key: str | EnvVar | None = Field(None, description="The API key to use on each request.")
+    api_key: str | None = Field(None, description="The API key to use on each request.")
     base_url: str | None = Field(None, description="Base URL for the OpenAI-compatible API.")
     completion_url: str | None = Field(None, description="URL to use for chat completion.")
     chat_completions_path: str | None = Field("/v1/chat/completions", description="Path for chat completions endpoint.")

@@ -32,12 +32,12 @@ class TeacherVerdictTransformer(ITransformer):
     def transform(self, p: DataPoint) -> list[DataPoint]:
         """Emit [] unless the human label maps to a bool, the teacher is sufficient and confident, and agrees."""
 
-        raw = p.features.get(self.label_field)
-        raw = raw if isinstance(raw, str) else ""
         try:
-            human = QUANTIZED_LABELS[Labels(raw)]
-        except (ValueError, KeyError) as e:
-            raise ValueError(f"Cannot quantize label '{raw}' according to mapping: {QUANTIZED_LABELS}") from e
+            human = QUANTIZED_LABELS[Labels(p.features[self.label_field])]
+        except (ValueError, KeyError, TypeError) as e:
+            raise ValueError(
+                f"Cannot quantize label '{p.features.get(self.label_field)}' according to mapping: {QUANTIZED_LABELS}"
+            ) from e
 
         teacher = p.metadata.teacher
         if (
@@ -84,13 +84,12 @@ class VerdictTransformer(ITransformer):
     def transform(self, p: DataPoint) -> list[DataPoint]:
         """Keep only rows whose human label maps to a boolean; attach chat-format messages."""
 
-        raw = p.features.get(self.label_field)
-        raw = raw if isinstance(raw, str) else ""
-
         try:
-            human = QUANTIZED_LABELS[Labels(raw)]
-        except (ValueError, KeyError) as e:
-            raise ValueError(f"Cannot quantize label '{raw}' according to mapping: {QUANTIZED_LABELS}") from e
+            human = QUANTIZED_LABELS[Labels(p.features[self.label_field])]
+        except (ValueError, KeyError, TypeError) as e:
+            raise ValueError(
+                f"Cannot quantize label '{p.features.get(self.label_field)}' according to mapping: {QUANTIZED_LABELS}"
+            ) from e
 
         if human is None:
             return []

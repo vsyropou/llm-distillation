@@ -1,19 +1,17 @@
-from abc import ABCMeta, abstractmethod
-from typing import Any, Literal
+from typing import Literal
 
 from jinja2 import Template, TemplateError
 from pydantic import Field, model_validator
 
 from app.config import get_environment_config
-from app.llms.schemas import EnvVar
 from app.schemas import CustomModel
 
 
 class SearchClientConfig(CustomModel):
-    """Pydantic config for a search provider; api_key/url may embed Jinja templates resolved from environment config."""
+    """Pydantic config for the Brave search provider; api_key/url may embed Jinja templates."""
 
     provider: Literal["brave"] = "brave"
-    api_key: str | EnvVar | None = Field(None, description="Search API key.")
+    api_key: str | None = Field(None, description="Search API key.")
     url: str = Field("https://api.search.brave.com/res/v1/llm/context", description="Brave grounding endpoint.")
     timeout: float = Field(30.0, description="HTTP timeout (seconds) for the search call.")
 
@@ -32,12 +30,3 @@ class SearchClientConfig(CustomModel):
                     raise ValueError(f"Invalid Jinja template in {field}: {e}")
                 setattr(self, field, rendered)
         return self
-
-
-class SearchClient(metaclass=ABCMeta):
-    """Base class for search/grounding providers."""
-
-    @abstractmethod
-    def llm_context(self, query: str, max_urls: int, max_tokens: int, **kwargs: Any) -> dict[str, Any]:
-        """Grounding lookup; returns the raw JSON response."""
-        pass
