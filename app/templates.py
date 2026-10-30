@@ -23,18 +23,23 @@ class Student(Prompt):
 
     @classmethod
     def system(cls) -> str:
-        """Binary classification instruction; label must be true or false."""
-        return "Classify the factual accuracy of the statement. Respond with exactly one label: true or false."
+        """Binary classification instruction; reply is a JSON object with a single `verdict` boolean."""
+        return (
+            "Classify the factual accuracy of the statement. "
+            "Respond with a single JSON object of the form {\"verdict\": true} or {\"verdict\": false} "
+            "and nothing else."
+        )
 
     @classmethod
     def user(cls) -> str:
         """Template over subjects, statement_context, and source."""
         return """\
-Subjects: {{ metadata.subjects }}
-Context: {{ metadata.statement_context }}
+Subjects: {{ features.subject }}
+Context: {{ features.context }}
+Speaker: {{ features.speaker_description }}
 
 Statement:
-{{ source }}
+{{ features.statement }}
 
 Label:"""
 
@@ -71,16 +76,16 @@ reputation, or party.
 
     @classmethod
     def user(cls) -> str:
-        """Template over speaker_name, statement_context, source, and evidence."""
+        """Template over features and metadata.retrieval.evidence from a DataPoint."""
         return """\
-Speaker: {{ metadata.speaker_name }}
-Context: {{ metadata.statement_context }}
+Speaker: {{ features.speaker_description }}
+Context: {{ features.context }}
 
 Statement:
-{{ source }}
+{{ features.statement }}
 
 Evidence:
-{{ evidence }}
+{{ metadata.retrieval.evidence }}
 """
 
 

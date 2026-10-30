@@ -38,14 +38,26 @@ transformers:
       model:
         provider: openai-compatible
         model: |
-          {{ model }} 
+          {{ model }}
         base_url: |
-          {{ base_url }} 
+          {{ base_url }}
         api_key: |
           {{ api_key }}
-      model_role: student    
-      output_key: is_true
-      target: metadata
+      model_role: student
       logprobs: true
       top_logprobs: 5
       timeout: 300
+      response_format:
+        type: json_schema
+        json_schema:
+          name: student_verdict
+          strict: true
+          schema:
+            type: object
+            properties:
+              verdict:
+                type: boolean
+                description: Whether the statement is factually true.
+            required:
+              - verdict
+            additionalProperties: false

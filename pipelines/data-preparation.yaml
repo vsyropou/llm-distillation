@@ -1,48 +1,44 @@
 name: data-preparation
 
 source:
-  type: csv
+  type: huggingface
   params:
-    file_path: ./data/data.csv
-
-adapter:
-  type: field
-  params:
-    field: statement
-    default_value: ""
+    dataset: chengxuphd/liar2
+    # max_rows: 2
 
 transformers:
+  - type: map
+    params:
+      fields:
+        label:
+          0: extremely-false
+          1: "false"
+          2: barely-true
+          3: half-true
+          4: mostly-true
+          5: "true"
+
   - type: drop_nulls
     params:
-      fields: [Label]
-  - type: remove_unicode
-  - type: text_normalization
-  - type: split_metadata
-    params:
-      field: subjects
-      delimiter: "$"
-  - type: filter-metadata
-    params:
-      metadata:
-        - field: Label
-          default_value: "Undefined"
-        - field: subjects
-          default_value: "Undefined"
-        - field: speaker_name
-          default_value: "Undefined"
-        - field: speaker_job
-          default_value: "Undefined"
-        - field: speaker_state
-          default_value: "Undefined"
-        - field: speaker_affiliation
-          default_value: "Undefined"
-        - field: statement_context
-          default_value: "Undefined"
-        - field: split
-          default_value: "Undefined"
+      fields: [label]
 
+  - type: impute
+    params:
+      features:
+        label: "undefined"
+        subject: "undefined"
+        speaker: "undefined"
+        speaker_description: "undefined"
+        state_info: "undefined"
+        context: "undefined"
+        justification: "undefined"
 
-destination:
+  - type: split_order
+    params:
+      field: subject
+      delimiter: ";"
+
+sink:
   type: file
   params:
     filename: ./data/data-preparation.jsonl

@@ -1,20 +1,24 @@
 import json
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar
 
 import jsonschema
 from jinja2 import Environment, Template, TemplateError
 from pydantic import Field, field_validator, model_validator
 
+from app.compose.transform.interface import ITransformer
 from app.llms.factory import build_client
 from app.llms.schemas import ChatCompletionMessage, LLMConfig
-from app.pipeline.transformers.base import Transformer
-from app.schemas import Document
+from app.schemas import DataPoint
 from app.templates import Prompts
 
 
-class LLMTransformer(Transformer):
+class LLMTransformer(ITransformer):
     """
     Transformer that uses an LLM to transform the document via a prompt.
+
+    Model output is merged into the document's metadata. When the model returns a
+    JSON object its keys become metadata keys; otherwise the raw text is stored
+    under `llm_output`.
     """
 
     name: ClassVar[str] = "llm"
@@ -34,16 +38,6 @@ class LLMTransformer(Transformer):
     timeout: float | None = Field(None, description="Timeout for HTTP requests", gt=0.0)
     logprobs: bool | None = Field(None, description="Return the next token logits")
     top_logprobs: int | None = Field(None, description="Number of next token logits to return")
-
-    target: Literal["source", "metadata"] = Field(
-        "source",
-        description="Where to store the output: 'source' replaces document source, 'metadata' stores in metadata",
-    )
-    output_key: str | None = Field(
-        None,
-        description="The metadata key to use for storing the output when target is 'metadata'. If result is not an"
-        " object and this value is empty, defaults to 'llm_output'.",
-    )
 
     @field_validator("response_format")
     @classmethod
@@ -97,22 +91,19 @@ class LLMTransformer(Transformer):
         self._client = build_client(self.model)
         return self
 
-    def transform(self, document: Document) -> list[Document]:
-        """
-        Transform the document using an LLM with the specified prompt.
-
-        :param document: The document to transform.
-        :return: A list containing the transformed document.
-        """
+    def transform(self, p: DataPoint) -> list[DataPoint]:
+        """Run the LLM on the data point given prompt templates."""
 
         # Prepare chat completion
         messages = []
         if self.system_template:
             messages.append(
-                ChatCompletionMessage(role="system", content=Template(self.system_template).render(document))
+                ChatCompletionMessage(role="system", content=Template(self.system_template).render(p.model_dump()))
             )
         assert self.user_template is not None
-        messages.append(ChatCompletionMessage(role="user", content=Template(self.user_template).render(document)))
+        messages.append(
+            ChatCompletionMessage(role="user", content=Template(self.user_template).render(p.model_dump()))
+        )
 
         # Build model parameters, excluding None values
         model_params: dict[str, Any] = {}
@@ -121,34 +112,18 @@ class LLMTransformer(Transformer):
                 model_params[par] = value
 
         model_output, logprobs = self._client.completion(messages, **model_params)
-        result = model_output[0] if model_output else ""
+        result: Any = model_output[0] if model_output else ""
 
-        # Parse JSON response if response_format is specified
-        if self.response_format and result:
+        if self.response_format and isinstance(result, str):
             try:
                 result = json.loads(result)
             except json.JSONDecodeError:
-                # Keep original result if JSON parsing fails
                 pass
 
-        metadata = document.metadata.copy()
+        # Merge dict outputs into metadata; wrap scalars/strings under `llm_output`.
+        update = result if isinstance(result, dict) else {"llm_output": result}
+        if logprobs:
+            update["logprobs"] = logprobs
 
-        if self.target == "source":
-            # Output replaces document source
-            source = result
-        else:  # target == "metadata"
-            # Output goes to metadata
-            source = document.source
-
-            # If output_key is missing/empty and result is a dict, merge the dicts
-            if (not self.output_key) and isinstance(result, dict):
-                # Merge result dict into metadata, preferring result values in case of conflicts
-                metadata.update(result)
-            else:
-                # Use output_key or default to "llm_output"
-                metadata_key = self.output_key if self.output_key else "llm_output"
-                metadata[metadata_key] = result
-            if logprobs:
-                metadata["logprobs"] = logprobs
-
-        return [Document(source=source, metadata=metadata)]
+        metadata = p.metadata.model_copy(update=update)
+        return [DataPoint(features=p.features, metadata=metadata)]

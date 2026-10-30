@@ -2,66 +2,75 @@
 Common abstractions shared across packages
 """
 
-from datetime import datetime
+from enum import StrEnum
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.types import Labels
-
-
-def datetime_to_gmt_str(dt: datetime) -> str:
-    """Format as ISO timestamp in GMT; naive datetimes are assumed UTC."""
-    if not dt.tzinfo:
-        dt = dt.replace(tzinfo=ZoneInfo("UTC"))
-
-    return dt.strftime("%Y-%m-%dT%H:%M:%S%z")
+from app.types import Feature, Labels
 
 
 class CustomModel(BaseModel):
-    """Base model with GMT datetime encoding."""
+    """Base model"""
 
-    model_config = ConfigDict(
-        json_encoders={datetime: datetime_to_gmt_str},
-        populate_by_name=True,
-    )
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
 
-class MetadataField(CustomModel):
-    """A metadata field name with its default value (for filter-metadata transformer)."""
+class ChatRole(StrEnum):
+    """Allowed roles for SFT chat messages."""
 
-    field: str
-    default_value: Any
-
-
-class Document(CustomModel):
-    """A source text with arbitrary metadata, optional chat messages, and a split tag."""
-
-    source: str = Field(description="The original document.")
-    metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata to attach to the data.")
-    messages: list[dict[str, Any]] | None = Field(default=None, description="Chat-format messages for tuning.")
-    split: str | None = Field(None, description="The data split, e.g. train, validation, test")
+    system = "system"
+    user = "user"
+    assistant = "assistant"
 
 
-class Features(CustomModel):
-    """Typed metadata carried through the pipeline; extra fields are preserved."""
+class ChatMessage(CustomModel):
+    """One chat-format message attached to a DataPoint for SFT."""
 
-    model_config = ConfigDict(extra="ignore")
+    role: ChatRole = Field(description="Message role.")
+    content: str = Field(description="Message body.")
 
-    speaker_name: str | None = Field(default=None, description="The name of the speaker.")
-    subjects: str | None = Field(default=None, description="The subject areas of the statement.")
-    speaker_job: str | None = Field(default=None, description="The job of the speaker.")
-    speaker_state: str | None = Field(default=None, description="The state of the speaker.")
-    speaker_affiliation: str | None = Field(default=None, description="The affiliation of the speaker.")
-    statement_context: str | None = Field(default=None, description="The context of the statement.")
+
+class RetrievalMetadata(CustomModel):
+    """Evidence gathered for a statement by the retrieval transformer."""
+
+    query: str = Field(description="The query issued to the search client.")
+    evidence: str = Field(description="Indexed source blocks concatenated for the prompt.")
+    raw: dict[str, Any] = Field(default_factory=dict, description="Raw grounding response.")
+
+
+class TeacherVerdict(CustomModel):
+    """Teacher's label plus confidence and evidence-sufficiency signal."""
+
+    label: Labels = Field(description="Six-point factuality label.")
+    confidence: float = Field(description="Confidence in the label, 0-1.", ge=0, le=1)
+    evidence_sufficient: bool = Field(description="Whether the evidence sufficed for a judgment.")
+
+
+class Metadata(CustomModel):
+    """A metadata field name with its default value."""
+
+    split: str | None = None
+    messages: list[ChatMessage] | None = None
+    retrieval: RetrievalMetadata | None = None
+    teacher: TeacherVerdict | None = None
+    verdict: bool | None = None
+    logprobs: list[dict[str, Any]] | None = None
+    llm_output: Any = None
+
+
+class DataPoint(CustomModel):
+    """A data point representation."""
+
+    features: dict[str, Feature] = Field(description="A list of features")
+    metadata: Metadata = Field(default_factory=dict, description="Additional metadata to attach to the data.")
 
 
 class ModelRequest(CustomModel):
     """A statement plus its features; if every request carries a label, metrics are computed."""
 
     statement: str = Field(description="The statement to be classified.")
-    features: Features = Field(description="The data point (features).")
+    features: dict[str, Feature] = Field(description="The data point (features).")
     label: Labels | None = Field(
         None,
         description="Optional label corresponding to the document. If provided, evaluation metrics will be returned.",
@@ -73,7 +82,7 @@ class Score(CustomModel):
     """Verdict and confidence values extracted from the first verdict token's logprobs."""
 
     # Verdict fields written by the `llm` transformer.
-    is_true: bool = Field(description="Whether the statement is factually true.")
+    verdict: bool = Field(description="Whether the statement is factually true.")
     odds: float | None = Field(default=None, description="The exp of the verdict token, from 0.0 to 1.0.")
     softmax: float | None = Field(
         default=None, description="The softmax of the verdict versus all true and false tokens, from 0.0 to 1.0."

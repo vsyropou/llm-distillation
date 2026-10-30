@@ -5,12 +5,13 @@ from typing import Any, ClassVar
 
 from pydantic import BaseModel, Field, PrivateAttr
 
-from app.pipeline.destinations.base import Destination, P
+from app.compose.sink.interface import ISink
+from app.schemas import DataPoint
 
 log = logging.getLogger(__file__)
 
 
-class FileDestination(Destination[Any]):
+class FileSink(ISink):
     """
     Destination for writing items to a file.
     """
@@ -40,16 +41,18 @@ class FileDestination(Destination[Any]):
             if self.skip_existing and path.exists():
                 self._written = {line for line in path.read_text(encoding="utf-8").splitlines() if line}
 
-    def _as_json(self, item: P) -> str:
+    def _as_json(self, p: DataPoint) -> str:
         """Serialize a BaseModel via model_dump_json, anything else via json.dumps."""
-        if isinstance(item, BaseModel):
-            return item.model_dump_json()
+        if isinstance(p, BaseModel):
+            return p.model_dump_json(exclude_none=True)
 
-        return json.dumps(item)
+        return json.dumps(p)
 
-    def ingest(self, item: P) -> None:
+    def ingest(self, p: list[DataPoint]) -> None:
         """Append the item to the file (or stdout for '-'), skipping duplicates."""
-        item_str = self._as_json(item) if self.as_json else str(item)
+
+        item_str = self._as_json(p) if self.as_json else str(p)
+
         if item_str in self._written:
             return
         if self.filename == "-":

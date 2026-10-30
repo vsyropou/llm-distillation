@@ -2,7 +2,7 @@ from typing import Any, cast
 
 import httpx
 
-from app.pipeline.transformers.clients.base import SearchClient
+from app.compose.transform.clients.base import SearchClient
 
 
 class BraveClient(SearchClient):

@@ -3,13 +3,13 @@ from urllib.parse import urlparse
 
 from pydantic import Field
 
-from app.pipeline.transformers.base import Transformer
-from app.pipeline.transformers.clients.base import SearchClientConfig
-from app.pipeline.transformers.clients.factory import build_search_client
-from app.schemas import Document
+from app.compose.transform.clients.base import SearchClientConfig
+from app.compose.transform.clients.factory import build_search_client
+from app.compose.transform.interface import ITransformer
+from app.schemas import DataPoint, RetrievalMetadata
 
 
-class RetrievalTransformer(Transformer):
+class RetrievalTransformer(ITransformer):
     """Retrieve web context for a document using Brave LLM Context."""
 
     name: ClassVar[str] = "retrieval"
@@ -18,6 +18,11 @@ class RetrievalTransformer(Transformer):
     search: SearchClientConfig
     top_k: int = Field(3, ge=1, le=10)
     max_tokens: int = Field(2000, ge=1)
+    max_query_chars: int = Field(
+        400,
+        ge=1,
+        description="Truncate the composed search query to this many characters; Brave rejects very long queries.",
+    )
 
     blocked_domains: list[str] = Field(
         default_factory=lambda: [
@@ -53,35 +58,27 @@ class RetrievalTransformer(Transformer):
 
         return "\n\n".join(blocks)
 
-    def transform(self, document: Document) -> list[Document]:
-        """Build a query from speaker/source/context, fetch grounding, and attach retrieval metadata."""
+    def transform(self, p: DataPoint) -> list[DataPoint]:
+        """Build a query from speaker/statement/context, fetch grounding, attach retrieval metadata."""
         query = " ".join(
             filter(
                 None,
                 [
-                    document.metadata.get("speaker_name"),
-                    document.source,
-                    document.metadata.get("statement_context"),
+                    p.features.get("speaker_description"),
+                    p.features.get("statement"),
+                    p.features.get("context"),
                 ],
             )
-        )
+        )[: self.max_query_chars]
 
         client = build_search_client(self.search)
         response = client.llm_context(query, max_urls=self.top_k, max_tokens=self.max_tokens)
 
-        evidence = self._format_evidence(response)
+        retrieval = RetrievalMetadata(
+            query=query,
+            evidence=self._format_evidence(response),
+            raw=response,
+        )
 
-        retrieval = {
-            "query": query,
-            "evidence": evidence,
-            "raw": response,
-        }
-
-        return [
-            Document(
-                source=document.source,
-                metadata={**document.metadata.copy(), "retrieval": retrieval},
-                messages=document.messages,
-                split=document.split,
-            )
-        ]
+        metadata = p.metadata.model_copy(update={"retrieval": retrieval})
+        return [DataPoint(features=p.features, metadata=metadata)]

@@ -12,11 +12,27 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from trl import SFTConfig, SFTTrainer  # type: ignore[attr-defined]
 
 
-def split(jsonl_path: Path) -> Dataset:
-    dataset = load_dataset("json", data_files=str(jsonl_path), split="train").remove_columns(["source", "metadata"])
+def split(jsonl_path: Path) -> tuple[Dataset, Dataset]:
+    """Split a chat-format jsonl into train/validation HF datasets ready for SFTTrainer.
 
-    train_ds = dataset.filter(lambda r: r["split"] == "train")
-    eval_ds = dataset.filter(lambda r: r["split"] == "validation")
+    Rows coming in look like `{"features": {...}, "metadata": {"split": ..., "messages": [...]}}`;
+    SFTTrainer trains on a top-level `messages` column, so we keep only that and drop the rest.
+    Split tags are "train" and "validation" — written by the pipeline's sampler.
+    """
+
+    dataset = load_dataset("json", data_files=str(jsonl_path), split="train")
+
+    def _flat(r: dict) -> dict:
+        return {"messages": r["metadata"]["messages"], "_split": r["metadata"]["split"]}
+
+    dataset = dataset.map(_flat, remove_columns=dataset.column_names)
+
+    train_ds = dataset.filter(lambda r: r["_split"] == "train").remove_columns(["_split"])
+    eval_ds = dataset.filter(lambda r: r["_split"] == "validation").remove_columns(["_split"])
+
+    # Filter preserves the parent's split name (NamedSplit('train')); override so the
+    # eval side reports itself accurately to consumers that read .split metadata.
+    eval_ds = Dataset.from_dict(eval_ds.to_dict(), split="validation")
 
     return train_ds, eval_ds
 

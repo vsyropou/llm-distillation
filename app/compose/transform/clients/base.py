@@ -15,6 +15,7 @@ class SearchClientConfig(CustomModel):
     provider: Literal["brave"] = "brave"
     api_key: str | EnvVar | None = Field(None, description="Search API key.")
     url: str = Field("https://api.search.brave.com/res/v1/llm/context", description="Brave grounding endpoint.")
+    timeout: float = Field(30.0, description="HTTP timeout (seconds) for the search call.")
 
     @model_validator(mode="after")
     def render_templates(self) -> "SearchClientConfig":

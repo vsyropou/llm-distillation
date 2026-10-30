@@ -1,12 +1,7 @@
-"""
-Internal types, used from other components.
-"""
-
 from enum import StrEnum
 from types import MappingProxyType
-from typing import Any
 
-type DataItem = Any
+type Feature = str | int | float | None
 
 
 class Labels(StrEnum):

@@ -7,13 +7,11 @@ from typing import Annotated
 
 import typer
 import yaml
-from httpx import HTTPError
 from rich.console import Console
 
+from app.compose.pipeline import Pipeline
+from app.compose.sink.file import FileSink
 from app.models.functions import evaluate_file
-from app.pipeline.config import create_pipeline_from_config, load_pipeline_config
-from app.pipeline.destinations import FileDestination
-from app.pipeline.runner import PipelineRunner
 from app.types import QUANTIZED_LABELS
 
 
@@ -47,8 +45,6 @@ class Models(StrEnum):
 
 
 app = typer.Typer(name="model", help="Model Operations")
-
-err_console = Console(stderr=True)
 
 
 @app.command()
@@ -119,17 +115,14 @@ def tune(
 
         typer.echo(f"adapter saved to {out_dir / run_id}")
 
-    except ValueError as e:
-        err_console.print(str(e))
-    except HTTPError as e:
-        err_console.print(str(e))
-
+    except Exception as e:
+        Console(stderr=True).print(str(e))
     Console().print(f"Use this path in the scoring pipeline: `--out-dir {run_id}`")
 
 
 @app.command()
 def score(
-    spec: Annotated[
+    path: Annotated[
         Path,
         typer.Argument(
             exists=True,
@@ -147,22 +140,16 @@ def score(
     """
 
     try:
-        name = load_pipeline_config(spec).name
-        source, pipeline, _, adapter, sampler = create_pipeline_from_config(spec)
+        runtime_args = {"batch_size": batch_size}
+        name, pipeline = Pipeline.from_yaml(path, runtime_args=runtime_args)
 
         slug = Path("models/live/base/MODEL").read_text().strip()
         now = dt.datetime.now().isoformat()
         filename = Path("experiments") / slug / now / f"{name}.jsonl"
 
-        runner = PipelineRunner(
-            source=source,
-            pipeline=pipeline,
-            destination=FileDestination(filename=str(filename), as_json=True),
-            batch_size=batch_size,
-            adapter=adapter,
-            sampler=sampler,
-        )
-        runner.run()
+        pipeline.sink = (FileSink(filename=str(filename), as_json=True),)
+
+        pipeline.run()
 
         metrics = evaluate_file(filename)
 
@@ -172,7 +159,5 @@ def score(
         with open(filename.parent / f"{filename.stem}-meta.json", "w") as f:
             json.dump(meta, f)
 
-    except ValueError as e:
-        err_console.print(str(e))
-    except HTTPError as e:
-        err_console.print(str(e))
+    except Exception as e:
+        Console(stderr=True).print(str(e))

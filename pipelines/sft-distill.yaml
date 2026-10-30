@@ -1,15 +1,47 @@
-name: teacher-verdict
+name: sft-distill
 
 source:
-  type: jsonl
+  type: huggingface
   params:
-    file_path: ./data/evidence-retrieval.jsonl
-
-
-adapter:
-  type: document
+    dataset: chengxuphd/liar2
+    batch_size: 3
+    max_rows: 2
 
 transformers:
+  - type: drop_nulls
+    params:
+      fields: [label]
+
+  - type: impute
+    params:
+      features:
+        label: "undefined"
+        subject: "undefined"
+        speaker: "undefined"
+        speaker_description: "undefined"
+        state_info: "undefined"
+        context: "undefined"
+        justification: "undefined"
+
+  - type: split_order
+    params:
+      field: subject
+      delimiter: ";"
+
+  - type: retrieval
+    params:
+      search:
+        provider: brave
+        api_key: |
+          {{ api_key }}
+        timeout: 60
+      top_k: 3
+      max_tokens: 2000
+      blocked_domains:
+        - politifact.com
+        - snopes.com
+        - factcheck.org
+
   - type: llm
     params:
       model:
@@ -20,10 +52,8 @@ transformers:
           {{ teacher_base_url }}
         api_key: |
           {{ teacher_api_key }}
-      target: metadata
       model_role: teacher
       timeout: 1000
-      output_key: teacher
       response_format:
         type: json_schema
         json_schema:
@@ -58,12 +88,21 @@ transformers:
               - confidence
               - evidence_sufficient
 
-            additionalProperties: false
+  - type: teacher-verdict
+    params:
+      threshold: 0.8
 
+sampler:
+  type: stratified
+  params:
+    label_field: label
+    train_size: 0.8
+    validation_size: 0.1
+    shuffle: true
+    seed: 42
 
-
-destination:
+sink:
   type: file
   params:
-    filename: "./data/teacher-verdict.jsonl"
+    filename: "-" # "./data/sft-distill.jsonl"
     as_json: true

@@ -1,0 +1,59 @@
+name: sft
+
+source:
+  type: huggingface
+  params:
+    dataset: chengxuphd/liar2
+    batch_size: 100
+    # max_rows: 100
+
+transformers:
+  - type: map
+    params:
+      fields:
+        label:
+          0: extremely-false
+          1: "false"
+          2: barely-true
+          3: half-true
+          4: mostly-true
+          5: "true"
+
+  - type: drop_nulls
+    params:
+      fields: [label]
+
+  - type: impute
+    params:
+      features:
+        label: "undefined"
+        subject: "undefined"
+        speaker: "undefined"
+        speaker_description: "undefined"
+        state_info: "undefined"
+        context: "undefined"
+        justification: "undefined"
+
+  - type: split_order
+    params:
+      field: subject
+      delimiter: ";"
+
+  - type: verdict
+    params:
+      label_field: label
+
+sampler:
+  type: stratified
+  params:
+    label_field: label
+    train_size: 0.8
+    validation_size: 0.1
+    shuffle: true
+    seed: 42
+
+sink:
+  type: file
+  params:
+    filename: "./data/sft.jsonl"
+    as_json: true

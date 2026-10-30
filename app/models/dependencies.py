@@ -3,8 +3,9 @@ from functools import partial
 from pathlib import Path
 from typing import cast
 
+from app.compose.config import create_pipeline_from_config
+
 from app.models.functions import explain, predict
-from app.pipeline.config import create_pipeline_from_config
 from app.schemas import Explanation, ModelRequest, ModelResponse
 
 PWD = Path(__file__).parent

@@ -5,8 +5,8 @@ from typing import Any
 
 import numpy as np
 
-from app.pipeline.base import Pipeline
-from app.schemas import Document, Explanation, FeatureImportance, Features, Metrics, ModelRequest, ModelResponse, Score
+from app.compose.pipeline import Pipeline
+from app.schemas import DataPoint, Explanation, Feature, FeatureImportance, Metrics, ModelRequest, ModelResponse, Score
 from app.types import QUANTIZED_LABELS, Labels
 
 PWD = Path(__file__).parent
@@ -37,10 +37,10 @@ def evaluate_file(path: Path) -> Metrics:
 
     scored = [json.loads(row) for row in open(path).readlines()]
 
-    _eval = [(s["metadata"]["Label"], s["metadata"]["is_true"]) for s in scored if s["metadata"]["Label"] is not None]
+    _eval = [(s["metadata"]["Label"], s["metadata"]["verdict"]) for s in scored if s["metadata"]["Label"] is not None]
 
     labels = [QUANTIZED_LABELS[x[0]] is True for x in _eval]
-    verdicts = [x[1] == "true" for x in _eval]
+    verdicts = [bool(x[1]) for x in _eval]
 
     return evaluate(verdicts=verdicts, labels=labels)
 
@@ -78,7 +78,7 @@ def score(requests: list[ModelRequest], pipeline: Pipeline) -> list[Score]:
 
     rsps = pipeline.process(docs)
 
-    return [Score(is_true=m["is_true"], **confidence(m["logprobs"][0])) for m in (r.metadata for r in rsps)]
+    return [Score(verdict=m.verdict, **confidence(m.logprobs[0])) for m in (r.metadata for r in rsps)]
 
 
 def predict(requests: list[ModelRequest], pipeline: Pipeline) -> ModelResponse:
@@ -98,14 +98,14 @@ def predict(requests: list[ModelRequest], pipeline: Pipeline) -> ModelResponse:
     elif len(labels) != len(requests):
         meta = {"error": "Not every data point has a true label. Skipping evaluation."}
     else:
-        verdicts = [s.is_true for s in scores]
+        verdicts = [s.verdict for s in scores]
 
         metrics = evaluate(verdicts=verdicts, labels=_quantize_labels(labels))
 
     return ModelResponse(scores=scores, metrics=metrics, meta=meta)
 
 
-def _swap(features: Features, swap_value: str = "unknown") -> Generator[tuple[str, Features]]:
+def _swap(features: dict[str, Feature], swap_value: str = "unknown") -> Generator[tuple[str, dict[str, Feature]]]:
     """Yield each non-empty feature replaced with swap_value, for feature-swap explanation."""
 
     for name, value in features:
