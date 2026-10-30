@@ -1,6 +1,6 @@
 """Tests for FilterTransformer."""
 
-from app.pipeline.transformers.filter import FilterTransformer
+from app.compose.transform.filter import FilterTransformer
 from app.schemas import Document
 
 

@@ -1,6 +1,6 @@
 """Tests for CSVSource."""
 
-from app.pipeline.sources.csv import CSVSource
+from app.compose.source.csv import CSVSource
 
 
 class TestCSVSource:

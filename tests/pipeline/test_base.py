@@ -5,8 +5,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.pipeline.base import Pipeline
-from app.pipeline.transformers.base import Transformer
+from app.compose.base import Pipeline
+from app.compose.transform.interface import Transformer
 from app.schemas import Document
 
 

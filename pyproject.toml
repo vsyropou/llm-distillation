@@ -1,7 +1,7 @@
 [project]
 name = "app"
 version = "0.0.1"
-description = "app"
+description = "an llm distilation app"
 authors = [
     { name = "Vasilis Syropoulos", email = "vsyropou5@gmail.com" }
 ]
@@ -131,4 +131,3 @@ version_files = [
     "app/__init__.py",
     "pyproject.toml:^version"
 ]
-

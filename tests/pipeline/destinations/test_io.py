@@ -7,7 +7,7 @@ from io import StringIO
 
 import pytest
 
-from app.pipeline.destinations.io import FileDestination
+from app.compose.sinkrt FileDestination
 from app.schemas import Document
 
 

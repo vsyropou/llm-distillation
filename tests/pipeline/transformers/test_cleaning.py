@@ -1,6 +1,6 @@
 """Tests for cleaning transformers."""
 
-from app.pipeline.transformers.cleaning import (
+from app.compose.transform.cleaning import (
     BucketizeTransformer,
     DeduplicateTransformer,
     DropNullsTransformer,

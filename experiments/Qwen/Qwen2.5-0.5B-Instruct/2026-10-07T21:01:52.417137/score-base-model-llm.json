@@ -1,1 +1,0 @@
-{"model": "/models/live/base/Qwen/Qwen2.5-0.5B-Instruct/adapter.gguf ", "base_url": "http://localhost:11434/v1 ", "runtime": {"vocab_type": 2, "n_vocab": 151936, "n_ctx": 32768, "n_ctx_train": 32768, "n_embd": 896, "n_params": 630167424, "size": 485452288, "ftype": "Q4_K - Medium"}}

@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from app.pipeline.sources.jsonl import JSONLSource
+from app.compose.source.jsonl import JSONLSource
 
 
 class TestJSONLSource:

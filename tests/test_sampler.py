@@ -1,6 +1,6 @@
 """Same-seed sampler → identical splits; different seed → differs."""
 
-from app.pipeline.samplers import StratifiedSampler
+from app.compose.samplers import StratifiedSampler
 from app.schemas import Document
 
 CFG = {

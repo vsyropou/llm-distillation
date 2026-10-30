@@ -1,1 +1,0 @@
-{"accuracy": 0.6286307053941909, "precision": 0.3698630136986301, "recall": 0.07964601769911504, "f1_score": 0.13106796116504854, "true": true, "mostly-true": true, "half-true": false, "barely-true": false, "false": false, "extremely-false": false, "quantization": 4, "slug": "google/gemma-3-1b-it"}

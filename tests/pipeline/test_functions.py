@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.pipeline.functions import chunk
+from app.compose.functions import chunk
 
 
 class TestChunk:

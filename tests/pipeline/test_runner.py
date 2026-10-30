@@ -5,12 +5,12 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
+from app.compose.adapters import FieldExtractorDocumentAdapter, NoopAdapter
+from app.compose.base import Pipeline
 
-from app.pipeline.adapters import FieldExtractorDocumentAdapter, NoopAdapter
-from app.pipeline.base import Pipeline
-from app.pipeline.destinations.base import Destination
-from app.pipeline.runner import PipelineRunner
-from app.pipeline.sources.base import Source
+from app.compose.sinkport Destination
+from app.compose.pipeline import PipelineRunner
+from app.compose.source.interface import Source
 from app.schemas import Document
 from app.types import DataItem
 

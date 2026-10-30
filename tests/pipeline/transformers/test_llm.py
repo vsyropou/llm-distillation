@@ -4,7 +4,7 @@ import pytest
 from pytest_httpserver import HTTPServer
 
 from app.llms.schemas import OpenAICompatibleConfig
-from app.pipeline.transformers.llm import LLMTransformer
+from app.compose.transform.llm import LLMTransformer
 from app.schemas import Document
 from app.templates import Prompts
 

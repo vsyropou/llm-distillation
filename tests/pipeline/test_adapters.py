@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from app.pipeline.adapters import DocumentPassthroughAdapter, FieldExtractorDocumentAdapter, NoopAdapter
+from app.compose.adapters import DocumentPassthroughAdapter, FieldExtractorDocumentAdapter, NoopAdapter
 from app.schemas import Document
 
 

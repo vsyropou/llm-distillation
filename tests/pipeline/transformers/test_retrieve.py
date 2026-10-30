@@ -2,9 +2,9 @@
 
 from pytest_httpserver import HTTPServer
 
-from app.pipeline.transformers.clients.base import SearchClientConfig
-from app.pipeline.transformers.clients.search import BraveClient
-from app.pipeline.transformers.retrieve import RetrievalTransformer
+from app.compose.transform.clients.base import SearchClientConfig
+from app.compose.transform.clients.search import BraveClient
+from app.compose.transform.retrieve import RetrievalTransformer
 from app.schemas import Document
 
 

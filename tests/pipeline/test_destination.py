@@ -1,6 +1,6 @@
 """Tests for FileDestination."""
 
-from app.pipeline.destinations.io import FileDestination
+from app.compose.sinkrt FileDestination
 
 
 class TestFileDestination:

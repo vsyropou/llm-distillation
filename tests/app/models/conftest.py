@@ -10,8 +10,8 @@ from app.api.factories import app_factory
 from app.api.middlewares.events import LazyProducer
 from app.config import get_environment_config
 from app.models.dependencies import get_explain_base, get_explain_tuned, get_predict_base, get_predict_tuned
-from app.pipeline.base import Pipeline
-from app.pipeline.transformers.base import Transformer
+from app.compose.base import Pipeline
+from app.compose.transform.interface import Transformer
 from app.schemas import Document, Features, ModelRequest
 from app.types import Labels
 

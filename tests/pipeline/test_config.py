@@ -3,10 +3,9 @@
 from pathlib import Path
 
 import pytest
-
-from app.pipeline.adapters import DocumentPassthroughAdapter, FieldExtractorDocumentAdapter, NoopAdapter
-from app.pipeline.base import Pipeline
-from app.pipeline.config import (
+from app.compose.adapters import DocumentPassthroughAdapter, FieldExtractorDocumentAdapter, NoopAdapter
+from app.compose.base import Pipeline
+from app.compose.config import (
     AdapterConfig,
     DestinationConfig,
     PipelineConfig,
@@ -16,8 +15,9 @@ from app.pipeline.config import (
     create_pipeline_from_config,
     load_pipeline_config,
 )
-from app.pipeline.destinations.io import FileDestination
-from app.pipeline.sources.jsonl import JSONLSource
+
+from app.compose.sinkrt FileDestination
+from app.compose.source.jsonl import JSONLSource
 
 
 class TestLoadPipelineConfig:
