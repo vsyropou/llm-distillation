@@ -1,72 +1,91 @@
 import asyncio
+from logging import getLogger
 
-import sentry_sdk
-from aiokafka.helpers import create_ssl_context
+from asgi_correlation_id import CorrelationIdMiddleware
+from fastapi import Depends, FastAPI, status
 from hypercorn.asyncio import serve
 from hypercorn.config import Config as HypercornConfig
-from sentry_sdk.integrations.fastapi import FastApiIntegration
-from sentry_sdk.integrations.starlette import StarletteIntegration
 from starlette.middleware.cors import CORSMiddleware
+from starlette.requests import Request
+from starlette.responses import JSONResponse, RedirectResponse
 
 from app import __version__
-from app.api.dependencies import get_config
-from app.api.factories import app_factory
-from app.api.middlewares.events import LazyProducer
-from app.log import initialize_logging
-from app.tracing import initialize_tracing
+from app.api.dependencies import get_config, require_bearer
+from app.checks import router as checks_router
+from app.config import AppConfig
+from app.models import router
 
-config = get_config()
+logger = getLogger(__name__)
 
-# Setup Sentry if DSN has been configured.
-if config.sentry.dsn:
-    sentry_sdk.init(
-        dsn=config.sentry.dsn,
-        traces_sample_rate=1.0,
-        release=f"app@{__version__}",
-        environment=config.environment,
-        integrations=[
-            StarletteIntegration(transaction_style="endpoint"),
-            FastApiIntegration(transaction_style="endpoint"),
-        ],
-        profile_session_sample_rate=config.sentry.profile_session_sample_rate,
-        profile_lifecycle=config.sentry.profile_lifecycle,
+
+def api(config: AppConfig) -> FastAPI:
+    """Build the FastAPI app: predict/explain routers, probes, and the exception handler."""
+    logger.info("Starting FastAPI setup")
+
+    myapp = FastAPI(
+        title=config.app_name,
+        description="App endpoints",
+        version=__version__,
+        docs_url="/app/docs",
+        redoc_url="/app/redoc",
+        contact={
+            "name": "Tzeni Botsi",
+            "email": "soula.tzantzidou@gmail.com",
+        },
+        debug=config.debug,
     )
 
-# Initialize lazy object holders
+    # endpoint routers
+    myapp.include_router(
+        router.router_base,
+        prefix="/api/v1/base",
+        dependencies=[Depends(require_bearer)],
+    )
 
-# Create SASL config if settings are set
-sasl_config = (
-    {
-        "security_protocol": "SASL_SSL",
-        "sasl_mechanism": "SCRAM-SHA-256",
-        "sasl_plain_username": config.kafka.sasl_username,
-        "sasl_plain_password": config.kafka.sasl_password,
-        "ssl_context": create_ssl_context(cadata=config.kafka.ca_cert),
-    }
-    if config.kafka.sasl_enabled
-    else {}
-)
+    myapp.include_router(
+        router.router_tuned,
+        prefix="/api/v1/tuned",
+        dependencies=[Depends(require_bearer)],
+    )
 
-producer = LazyProducer(bootstrap_servers=config.kafka.brokers, api_version="2.8", **sasl_config)
+    # Liveness/readiness probes (root-mounted so k8s probes can hit them directly)
+    myapp.include_router(checks_router.build_router(config.model))
 
-tracer_provider = initialize_tracing(config, __version__)
+    # Default endpoints required for system
+    if config.docs_enabled:
 
-app = app_factory(config, producer, tracer_provider)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["GET"],
-    allow_headers=["*"],
-)
+        @myapp.get("/", status_code=200, include_in_schema=False)
+        async def docs_redirect() -> RedirectResponse:
+            """Redirect / to the redoc page."""
+            return RedirectResponse(url="/app/redoc")
 
-log_config = initialize_logging(config.log_config)
+    myapp.add_middleware(CorrelationIdMiddleware, header_name="x-request-id", validator=None)
+    myapp.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["GET"],
+        allow_headers=["*"],
+    )
+
+    # Custom exception handlers
+    @myapp.exception_handler(Exception)
+    async def generic_exception_handler(request: Request, err: Exception) -> JSONResponse:
+        """Return a 500 JSONResponse with the error message and API version."""
+        base_error_message = f"Error processing the {request.method} to {request.url}: {err}"
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content={"message": base_error_message, "api_version": __version__},
+        )
+
+    return myapp
 
 
 if __name__ == "__main__":
     # Run using main - useful for attaching debuggers
-    cnf = HypercornConfig()
-    cnf.bind = ["0.0.0.0:3000"]
-    cnf.accesslog = "-"
-    cnf.logconfig_dict = log_config
-    asyncio.run(serve(app, cnf))  # type: ignore[arg-type]
+    cnf_server = HypercornConfig()
+    cnf_app = get_config()
+
+    cnf_server.bind = ["0.0.0.0:3000"]
+    cnf_server.accesslog = "-"
+    asyncio.run(serve(api(cnf_app), cnf_server))  # type: ignore[arg-type]

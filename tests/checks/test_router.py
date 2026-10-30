@@ -1,25 +1,24 @@
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import __version__
-from app.api.middlewares.events import LazyProducer
 from app.checks.router import build_router
+from app.config import ModelConfig
 
 
-def _client_for(producer: LazyProducer) -> TestClient:
+def _client_for() -> TestClient:
     ## Build a minimal FastAPI app mounting just the checks router.
     app = FastAPI()
-    app.include_router(build_router(producer))
+    app.include_router(build_router())
     return TestClient(app)
 
 
 class TestHealthzEndpoint:
     def test_returns_api_version(self) -> None:
-        ## GIVEN: a router built with any LazyProducer
-        producer = LazyProducer()
-        client = _client_for(producer)
+        ## GIVEN: a checks router
+        client = _client_for()
 
         ## WHEN: GET /healthz
         response = client.get("/healthz")
@@ -30,37 +29,46 @@ class TestHealthzEndpoint:
 
 
 class TestReadyzEndpoint:
-    def test_kafka_not_initialized_returns_503(self) -> None:
-        ## GIVEN: LazyProducer with no underlying producer
-        producer = LazyProducer()
-        producer._producer = None
-        client = _client_for(producer)
+    def test_model_ok_returns_200(self) -> None:
+        ## GIVEN: the model server lists the configured model
+        cfg = ModelConfig(model="m", base_url="http://localhost:1")
+        with patch("app.checks.router.httpx.AsyncClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client.get.return_value.raise_for_status = lambda: None
+            mock_client.get.return_value.json = lambda: {"data": [{"id": "m"}]}
+            mock_client_cls.return_value.__aenter__.return_value = mock_client
 
-        ## WHEN: GET /readyz
-        response = client.get("/readyz")
+            app = FastAPI()
+            app.include_router(build_router(cfg))
+            client = TestClient(app)
 
-        ## THEN: 503 and kafka check reports not initialized
+            ## WHEN: GET /readyz
+            response = client.get("/readyz")
+
+        ## THEN: 200 and model check ok
+        assert response.status_code == 200
+        body = response.json()
+        assert body["ok"] is True
+        assert body["checks"] == [{"name": "model", "ok": True, "detail": None}]
+
+    def test_model_unreachable_returns_503(self) -> None:
+        ## GIVEN: the model server is down (connection error inside get)
+        cfg = ModelConfig(model="m", base_url="http://localhost:1")
+        with patch("app.checks.router.httpx.AsyncClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client.get.side_effect = RuntimeError("connection refused")
+            mock_client_cls.return_value.__aenter__.return_value = mock_client
+
+            app = FastAPI()
+            app.include_router(build_router(cfg))
+            client = TestClient(app)
+
+            ## WHEN: GET /readyz
+            response = client.get("/readyz")
+
+        ## THEN: 503 and detail carries the exception message
         assert response.status_code == 503
         body = response.json()
         assert body["ok"] is False
-        assert {"name": "kafka", "ok": False, "detail": "kafka not initialized"} in body["checks"]
-
-    def test_kafka_fetch_raises_returns_503(self) -> None:
-        ## GIVEN: a stubbed producer whose fetch_all_metadata raises
-        fake_inner = MagicMock()
-        fake_inner.client.fetch_all_metadata = AsyncMock(side_effect=RuntimeError("broker unreachable"))
-        producer = LazyProducer()
-        producer._producer = fake_inner
-        client = _client_for(producer)
-
-        ## WHEN: GET /readyz
-        response = client.get("/readyz")
-
-        ## THEN: 503, ok=False, detail contains the exception message
-        assert response.status_code == 503
-        body = response.json()
-        assert body["ok"] is False
-        assert body["checks"][0]["name"] == "kafka"
-        assert body["checks"][0]["ok"] is False
-        details = [b["detail"] for b in body["checks"]]
-        assert "broker unreachable" in details
+        assert body["checks"][0]["name"] == "model"
+        assert "connection refused" in body["checks"][0]["detail"]

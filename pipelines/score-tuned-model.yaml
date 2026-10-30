@@ -5,10 +5,6 @@ source:
   params:
     file_path: ./data/prepare-sft.jsonl
 
-
-adapter:
-  type: document
-
 transformers:
   - type: filter
     params:

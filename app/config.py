@@ -7,24 +7,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 PWD = pathlib.Path(__file__).parent
 
 
-class SentryConfig(BaseSettings):
-    """Grouped Sentry settings (DSN and profiling options)."""
-
-    dsn: str | None = None
-    profile_session_sample_rate: float | None = None
-    profile_lifecycle: Literal["manual", "trace"] = "manual"
-
-
-class OtelConfig(BaseSettings):
-    """OpenTelemetry tracing settings."""
-
-    model_config = SettingsConfigDict(extra="ignore")
-
-    enabled: bool = True
-    endpoint: str | None = None
-    sample_rate: float = 1.0
-
-
 class SearchConfig(BaseSettings):
     """Search provider settings (e.g. Brave) used for grounding retrieval."""
 
@@ -51,24 +33,6 @@ class ModelConfig(BaseSettings):
     teacher_api_key: str | None = "test_key"
 
 
-class KafkaConfig(BaseSettings):
-    """Kafka audit-log topics, SASL connection, and producer settings."""
-
-    model_config = SettingsConfigDict(extra="ignore")
-
-    sasl_enabled: bool = False
-    sasl_username: str | None = "user"
-    sasl_password: str | None = "password"
-    brokers: str = "localhost:9092"
-    ca_cert: str | None = None
-    topic_requests: str = "domain.subdomain.app.requests"
-    topic_responses: str = "domain.subdomain.app.responses"
-    include_request_body: bool = True
-    include_response_body: bool = True
-    max_retries: int = 2
-    retry_delay: float = 0.1
-
-
 class AppConfig(BaseSettings):
     """Root application settings; nested sections loaded from env/`.env`."""
 
@@ -85,34 +49,17 @@ class AppConfig(BaseSettings):
     app_name: str = "app"
     debug: bool = False
 
-    # Logging
-    log_config: Literal["logging.json", "logging.prod.json"] = "logging.json"
-
     # Documentation
     docs_enabled: bool = False
 
-    # Audit log
-    audit_log_enabled: bool = True
-
     # Security
     api_token: str | None = "api-key"
-
-    # Sentry
-    sentry: SentryConfig = SentryConfig()
-
-    # OpenTelemetry
-    otel: OtelConfig = OtelConfig()
 
     # Model
     model: ModelConfig = ModelConfig()
 
     # Search (Brave grounding)
     search: SearchConfig = SearchConfig()
-
-    # Kafka
-    kafka: KafkaConfig = KafkaConfig()
-
-    # Audit log (kept in AppConfig; KafkaConfig.kafka holds connection + producers)
 
 
 class LocalConfig(AppConfig):
@@ -126,9 +73,7 @@ class LiveConfig(AppConfig):
     """Production configuration."""
 
     debug: bool = False
-    log_config: Literal["logging.json", "logging.prod.json"] = "logging.prod.json"
     docs_enabled: bool = False
-    kafka: KafkaConfig = KafkaConfig(sasl_enabled=True)
 
 
 CONFIGS = {
